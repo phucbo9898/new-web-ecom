@@ -4,7 +4,7 @@
     $menu = [
         ['Dashboard', 'admin.dashboard', 'dashboard.view'],
         ['Orders', null, 'orders.view'],
-        ['Products', null, 'catalog.manage'],
+        ['Products', 'admin.products.index', 'catalog.manage'],
         ['Categories', 'admin.categories.index', 'catalog.manage'],
         ['Brands', 'admin.brands.index', 'catalog.manage'],
         ['Specifications', 'admin.attributes.index', 'catalog.manage'],

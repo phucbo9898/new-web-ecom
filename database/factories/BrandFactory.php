@@ -13,7 +13,8 @@ class BrandFactory extends Factory
 {
     public function definition(): array
     {
-        $name = fake()->unique()->company();
+        // A unique number keeps slugs unique too ("Lư Ltd" and "Lu Ltd" slug the same).
+        $name = fake()->company().' '.fake()->unique()->numberBetween(1, 999_999);
 
         return ['name' => $name, 'slug' => Str::slug($name), 'is_active' => true];
     }
