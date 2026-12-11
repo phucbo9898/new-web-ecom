@@ -16,7 +16,7 @@ class CategoryController extends Controller
     public function index(): View
     {
         return view('admin.categories.index', [
-            'categories' => Category::tree(with: ['media'], withCount: ['products', 'specs']),
+            'categories' => Category::tree(with: ['media'], withCount: ['products', 'specs', 'children']),
         ]);
     }
 

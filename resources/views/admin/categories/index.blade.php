@@ -1,64 +1,112 @@
 <x-admin.layout title="Danh mục">
-    <div class="mb-4 flex items-center justify-between">
-        <p class="text-sm text-gray-500">{{ count($categories) }} danh mục</p>
-        <a href="{{ route('admin.categories.create') }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">+ Thêm danh mục</a>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-sm text-gray-500">Quản lý cây danh mục sản phẩm và các thông số kỹ thuật dùng cho từng danh mục.</p>
+            <p class="mt-1 text-xs text-gray-400">{{ count($categories) }} danh mục · Sắp xếp theo thứ tự hiển thị</p>
+        </div>
+        <a href="{{ route('admin.categories.create') }}"
+           class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700">
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+            Thêm danh mục
+        </a>
     </div>
 
-    <div class="overflow-x-auto rounded-lg bg-white shadow-sm">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
-            <thead class="bg-gray-50 text-left text-xs font-medium uppercase text-gray-500">
-                <tr>
-                    <th class="px-4 py-3">Tên</th>
-                    <th class="px-4 py-3">Slug</th>
-                    <th class="px-4 py-3 text-right">Sản phẩm</th>
-                    <th class="px-4 py-3 text-right">Thông số</th>
-                    <th class="px-4 py-3 text-right">Thứ tự</th>
-                    <th class="px-4 py-3">Trạng thái</th>
-                    <th class="px-4 py-3"></th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse ($categories as $category)
+    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="border-b border-gray-200 bg-gray-50 text-left text-xs font-medium text-gray-500">
                     <tr>
-                        <td class="px-4 py-3">
-                            <div class="flex items-center gap-3" style="padding-left: {{ $category->depth * 1.5 }}rem">
-                                @if ($category->depth) <span class="text-gray-300">└</span> @endif
-                                @if ($url = $category->getFirstMediaUrl('image'))
-                                    <img src="{{ $url }}" alt="" class="h-8 w-8 rounded object-cover">
-                                @endif
-                                <div>
-                                    <p class="font-medium">{{ $category->getTranslation('name', 'vi') }}</p>
-                                    <p class="text-xs text-gray-500">{{ $category->getTranslation('name', 'en', false) ?: '— chưa dịch' }}</p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3 text-xs text-gray-600">
-                            <p>vi: {{ $category->getTranslation('slug', 'vi') }}</p>
-                            <p>en: {{ $category->getTranslation('slug', 'en') }}</p>
-                        </td>
-                        <td class="px-4 py-3 text-right">{{ $category->products_count }}</td>
-                        <td class="px-4 py-3 text-right">{{ $category->specs_count }}</td>
-                        <td class="px-4 py-3 text-right">{{ $category->sort_order }}</td>
-                        <td class="px-4 py-3">
-                            @if ($category->is_active)
-                                <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800">Hiển thị</span>
-                            @else
-                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Ẩn</span>
-                            @endif
-                        </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">
-                            <a href="{{ route('admin.categories.edit', $category) }}" class="text-indigo-600 hover:underline">Sửa</a>
-                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="ml-3 inline"
-                                  onsubmit="return confirm('Xoá danh mục này?')">
-                                @csrf @method('DELETE')
-                                <button class="text-red-600 hover:underline">Xoá</button>
-                            </form>
-                        </td>
+                        <th class="px-5 py-3">Danh mục</th>
+                        <th class="px-5 py-3">Đường dẫn</th>
+                        <th class="px-5 py-3 text-center">Sản phẩm</th>
+                        <th class="px-5 py-3 text-center">Thông số</th>
+                        <th class="px-5 py-3 text-center">Thứ tự</th>
+                        <th class="px-5 py-3">Trạng thái</th>
+                        <th class="w-24 px-5 py-3"><span class="sr-only">Thao tác</span></th>
                     </tr>
-                @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Chưa có danh mục nào.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($categories as $category)
+                        @php
+                            $name = $category->getTranslation('name', 'vi');
+                            $nameEn = $category->getTranslation('name', 'en', false);
+                            $locked = $category->children_count > 0 || $category->products_count > 0;
+                        @endphp
+                        <tr @class(['group hover:bg-gray-50', 'bg-gray-50/40' => $category->depth > 0])>
+                            <td class="px-5 py-3">
+                                <div class="flex items-center gap-3" style="padding-left: {{ $category->depth * 2 }}rem">
+                                    @if ($category->depth)
+                                        <span class="-ml-5 h-4 w-3 shrink-0 -translate-y-1.5 rounded-bl border-b-2 border-l-2 border-gray-200"></span>
+                                    @endif
+                                    @if ($url = $category->getFirstMediaUrl('image'))
+                                        <img src="{{ $url }}" alt="" class="h-10 w-10 shrink-0 rounded-md border border-gray-200 object-cover">
+                                    @else
+                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-base font-semibold text-indigo-600">
+                                            {{ $category->icon ?: mb_strtoupper(mb_substr($name, 0, 1)) }}
+                                        </span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <a href="{{ route('admin.categories.edit', $category) }}" class="font-medium text-gray-900 hover:text-indigo-600">{{ $name }}</a>
+                                        <p class="truncate text-xs {{ $nameEn ? 'text-gray-500' : 'italic text-amber-600' }}">{{ $nameEn ?: 'Chưa có tên tiếng Anh' }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-5 py-3">
+                                <div class="space-y-1">
+                                    @foreach (['vi', 'en'] as $locale)
+                                        <div class="flex items-center gap-1.5 text-xs">
+                                            <span class="w-6 rounded bg-gray-100 py-0.5 text-center text-[10px] font-semibold uppercase text-gray-500">{{ $locale }}</span>
+                                            <code class="text-gray-700">/{{ $category->getTranslation('slug', $locale) }}</code>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </td>
+                            <td class="px-5 py-3 text-center tabular-nums {{ $category->products_count ? 'text-gray-900' : 'text-gray-400' }}">{{ $category->products_count }}</td>
+                            <td class="px-5 py-3 text-center tabular-nums {{ $category->specs_count ? 'text-gray-900' : 'text-gray-400' }}">{{ $category->specs_count }}</td>
+                            <td class="px-5 py-3 text-center tabular-nums text-gray-500">{{ $category->sort_order }}</td>
+                            <td class="px-5 py-3">
+                                @if ($category->is_active)
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Hiển thị
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/20">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-gray-400"></span>Đang ẩn
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3">
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('admin.categories.edit', $category) }}" title="Sửa"
+                                       class="rounded-md p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600">
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/></svg>
+                                    </a>
+                                    @if ($locked)
+                                        <span title="Không thể xoá: danh mục còn danh mục con hoặc sản phẩm" class="cursor-not-allowed rounded-md p-2 text-gray-200">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>
+                                        </span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.categories.destroy', $category) }}"
+                                              onsubmit="return confirm('Xoá danh mục “{{ $name }}”?')">
+                                            @csrf @method('DELETE')
+                                            <button title="Xoá" class="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600">
+                                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-12 text-center">
+                                <p class="text-sm text-gray-500">Chưa có danh mục nào.</p>
+                                <a href="{{ route('admin.categories.create') }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Tạo danh mục đầu tiên</a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </x-admin.layout>
