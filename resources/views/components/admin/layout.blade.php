@@ -7,7 +7,7 @@
         ['Products', null, 'catalog.manage'],
         ['Categories', 'admin.categories.index', 'catalog.manage'],
         ['Brands', 'admin.brands.index', 'catalog.manage'],
-        ['Specifications', null, 'catalog.manage'],
+        ['Specifications', 'admin.attributes.index', 'catalog.manage'],
         ['Inventory & IMEI', null, 'inventory.manage'],
         ['Customers', null, 'customers.manage'],
         ['Coupons', null, 'coupons.manage'],
