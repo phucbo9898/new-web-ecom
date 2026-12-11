@@ -80,12 +80,12 @@ class CategoryRequest extends FormRequest
 
                 if ($category && $parentId
                     && ($parentId === $category->id || in_array($parentId, $category->descendantIds(), true))) {
-                    $validator->errors()->add('parent_id', 'Danh mục cha không được là chính danh mục này hoặc danh mục con của nó.');
+                    $validator->errors()->add('parent_id', 'The parent cannot be this category or one of its subcategories.');
                 }
 
                 $ids = array_keys($this->specs());
                 if ($ids && Attribute::whereKey($ids)->count() !== count($ids)) {
-                    $validator->errors()->add('specs', 'Thông số đã chọn không tồn tại.');
+                    $validator->errors()->add('specs', 'One of the selected specs does not exist.');
                 }
             },
         ];
@@ -94,20 +94,20 @@ class CategoryRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name.vi' => 'tên (tiếng Việt)',
-            'name.en' => 'tên (tiếng Anh)',
-            'slug.vi' => 'slug (tiếng Việt)',
-            'slug.en' => 'slug (tiếng Anh)',
-            'description.vi' => 'mô tả (tiếng Việt)',
-            'description.en' => 'mô tả (tiếng Anh)',
-            'meta_title.vi' => 'meta title (tiếng Việt)',
-            'meta_title.en' => 'meta title (tiếng Anh)',
-            'meta_description.vi' => 'meta description (tiếng Việt)',
-            'meta_description.en' => 'meta description (tiếng Anh)',
-            'parent_id' => 'danh mục cha',
-            'icon' => 'biểu tượng',
-            'sort_order' => 'thứ tự',
-            'image' => 'ảnh',
+            'name.vi' => 'name (Vietnamese)',
+            'name.en' => 'name (English)',
+            'slug.vi' => 'slug (Vietnamese)',
+            'slug.en' => 'slug (English)',
+            'description.vi' => 'description (Vietnamese)',
+            'description.en' => 'description (English)',
+            'meta_title.vi' => 'meta title (Vietnamese)',
+            'meta_title.en' => 'meta title (English)',
+            'meta_description.vi' => 'meta description (Vietnamese)',
+            'meta_description.en' => 'meta description (English)',
+            'parent_id' => 'parent category',
+            'icon' => 'icon',
+            'sort_order' => 'sort order',
+            'image' => 'image',
         ];
     }
 

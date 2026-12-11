@@ -17,7 +17,7 @@ it('lets active staff log in and see the dashboard', function () {
         ->assertRedirect('/admin');
 
     $this->assertAuthenticatedAs($admin, 'admin');
-    $this->get('/admin')->assertOk()->assertSee('Tổng quan');
+    $this->get('/admin')->assertOk()->assertSee('Dashboard');
     expect($admin->fresh()->last_login_at)->not->toBeNull();
 });
 
@@ -72,4 +72,29 @@ it('logs staff out of the admin without logging the customer out of the shop', f
 
     $this->assertGuest('admin');
     $this->assertAuthenticatedAs($user, 'web');
+});
+
+it('shows the admin area in English, including validation messages', function () {
+    $this->get('/admin/login')->assertOk()->assertSee('Sign in with your staff account.')->assertSee('<html lang="en">', false);
+
+    $this->post('/admin/login', ['email' => '', 'password' => ''])
+        ->assertSessionHasErrors(['email' => 'The email field is required.']);
+
+    $this->post('/admin/login', ['email' => 'nobody@example.com', 'password' => 'wrong'])
+        ->assertSessionHasErrors(['email' => 'These credentials do not match an active staff account.']);
+});
+
+it('keeps the customer\'s shop language when the same browser visits the admin', function () {
+    $user = User::factory()->create(['locale' => 'vi']);
+    $admin = Admin::factory()->create()->assignRole('Super Admin');
+
+    $this->actingAs($user)->actingAs($admin, 'admin')
+        ->withSession(['locale' => 'vi'])
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Dashboard')
+        ->assertSessionHas('locale', 'vi');
+
+    expect($user->fresh()->locale)->toBe('vi');
+    $this->get('/')->assertOk()->assertSee('<html lang="vi"', false);
 });

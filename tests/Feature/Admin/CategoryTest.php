@@ -63,9 +63,9 @@ describe('authorization', function () {
         $category = Category::factory()->create();
         $this->actingAs(catalogStaff(), 'admin');
 
-        $this->get('/admin/categories')->assertOk()->assertSee('Danh mục');
-        $this->get('/admin/categories/create')->assertOk()->assertSee('Thêm danh mục');
-        $this->get("/admin/categories/{$category->id}/edit")->assertOk()->assertSee('Sửa danh mục');
+        $this->get('/admin/categories')->assertOk()->assertSee('Categories');
+        $this->get('/admin/categories/create')->assertOk()->assertSee('Add category');
+        $this->get("/admin/categories/{$category->id}/edit")->assertOk()->assertSee('Edit category');
     });
 });
 
@@ -87,7 +87,7 @@ describe('creating', function () {
         $this->actingAs(catalogStaff(), 'admin')
             ->post('/admin/categories', categoryPayload())
             ->assertRedirect('/admin/categories')
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', 'Category “Điện thoại” created.');
 
         $category = Category::sole();
         expect($category->getTranslation('name', 'vi'))->toBe('Điện thoại')
@@ -161,10 +161,10 @@ describe('creating', function () {
 });
 
 describe('validation', function () {
-    it('requires the Vietnamese name', function () {
+    it('requires the Vietnamese name, with an English message', function () {
         $this->actingAs(catalogStaff(), 'admin')
             ->post('/admin/categories', categoryPayload(['name' => ['vi' => '']]))
-            ->assertSessionHasErrors('name.vi');
+            ->assertSessionHasErrors(['name.vi' => 'The name (Vietnamese) field is required.']);
 
         expect(Category::count())->toBe(0);
     });
@@ -329,7 +329,7 @@ describe('deleting', function () {
             ->from('/admin/categories')
             ->delete("/admin/categories/{$parent->id}")
             ->assertRedirect('/admin/categories')
-            ->assertSessionHas('error');
+            ->assertSessionHas('error', fn ($message) => str_contains($message, 'still has subcategories'));
 
         expect(Category::count())->toBe(2);
     });
@@ -392,14 +392,14 @@ describe('searching', function () {
 
     it('shows the parent path of a matching child', function () {
         $this->get('/admin/categories?q=tai nghe')
-            ->assertSeeInOrder(['Tìm thấy', '1', 'Phụ kiện ›', 'Tai nghe']);
+            ->assertSeeInOrder(['Found', '1', 'category', 'Phụ kiện ›', 'Tai nghe']);
     });
 
     it('shows an empty state when nothing matches', function () {
         $response = $this->get('/admin/categories?q=không-tồn-tại')
             ->assertOk()
-            ->assertSee('Không tìm thấy danh mục nào phù hợp')
-            ->assertSee('Xoá lọc');
+            ->assertSee('No categories match your search.')
+            ->assertSee('Clear filters');
         expect($response->viewData('categories'))->toBeEmpty();
     });
 
@@ -409,7 +409,7 @@ describe('searching', function () {
     });
 
     it('shows the full tree for a blank keyword and ignores an unknown status', function () {
-        $response = $this->get('/admin/categories?q=%20%20&status=bogus')->assertOk()->assertDontSee('Tìm thấy');
+        $response = $this->get('/admin/categories?q=%20%20&status=bogus')->assertOk()->assertDontSee('Found');
 
         expect($response->viewData('filtering'))->toBeFalse()
             ->and($response->viewData('categories'))->toHaveCount(4);

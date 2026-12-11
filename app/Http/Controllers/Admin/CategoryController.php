@@ -64,7 +64,7 @@ class CategoryController extends Controller
         $category = DB::transaction(fn () => $this->save(new Category, $request));
 
         return redirect()->route('admin.categories.index')
-            ->with('success', "Đã tạo danh mục “{$category->getTranslation('name', 'vi')}”.");
+            ->with('success', "Category “{$category->getTranslation('name', 'vi')}” created.");
     }
 
     public function edit(Category $category): View
@@ -77,7 +77,7 @@ class CategoryController extends Controller
         DB::transaction(fn () => $this->save($category, $request));
 
         return redirect()->route('admin.categories.index')
-            ->with('success', "Đã cập nhật danh mục “{$category->getTranslation('name', 'vi')}”.");
+            ->with('success', "Category “{$category->getTranslation('name', 'vi')}” updated.");
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -85,17 +85,17 @@ class CategoryController extends Controller
         $name = $category->getTranslation('name', 'vi');
 
         if ($category->children()->exists()) {
-            return back()->with('error', "Không thể xoá “{$name}” vì còn danh mục con.");
+            return back()->with('error', "Cannot delete “{$name}”: it still has subcategories.");
         }
 
         // Products keep a FK to their category even when soft-deleted.
         if (Product::withTrashed()->where('category_id', $category->id)->exists()) {
-            return back()->with('error', "Không thể xoá “{$name}” vì còn sản phẩm thuộc danh mục này.");
+            return back()->with('error', "Cannot delete “{$name}”: it still has products.");
         }
 
         $category->delete();
 
-        return redirect()->route('admin.categories.index')->with('success', "Đã xoá danh mục “{$name}”.");
+        return redirect()->route('admin.categories.index')->with('success', "Category “{$name}” deleted.");
     }
 
     private function form(Category $category): View

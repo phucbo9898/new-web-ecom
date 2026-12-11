@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | Admin routes — loaded from bootstrap/app.php with the "web" middleware group,
-| URL prefix "/admin" and name prefix "admin.". Vietnamese UI only.
+| URL prefix "/admin" and name prefix "admin.". English UI only (SetAdminLocale).
 */
 
 Route::middleware('guest:admin')->group(function () {

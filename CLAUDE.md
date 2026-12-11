@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 E-commerce website for a single store selling electronics/technology products (phones, laptops, tablets, accessories). One Laravel app serves two areas:
 
 - **Shop (user)**: browse/search/filter/compare products, cart, checkout, payment, order history, reviews, warranty lookup by IMEI/serial. Multilingual: Vietnamese (default) and English.
-- **Admin** (`/admin`): products, specs/attributes, variants, stock & serials, orders, customers, coupons, reviews, dashboard, staff roles. Vietnamese UI only.
+- **Admin** (`/admin`): products, specs/attributes, variants, stock & serials, orders, customers, coupons, reviews, dashboard, staff roles. English UI only (`SetAdminLocale` forces `en`); content is still entered in vi and en.
 
-Built in phases: 1 foundation (done: auth, guards, localization, full schema, seeders) → 2 catalog → 3 cart & orders (COD) → 4 online payments (VNPay, MoMo, Stripe) → 5 coupons, reviews, wishlist, banners → 6 dashboard, exports, staff roles, settings → 7 SEO, performance, deploy. Unbuilt admin screens show as "Sắp có" in the sidebar.
+Built in phases: 1 foundation (done: auth, guards, localization, full schema, seeders) → 2 catalog → 3 cart & orders (COD) → 4 online payments (VNPay, MoMo, Stripe) → 5 coupons, reviews, wishlist, banners → 6 dashboard, exports, staff roles, settings → 7 SEO, performance, deploy. Unbuilt admin screens show as "Soon" in the sidebar.
 
 ## Stack
 
@@ -48,7 +48,7 @@ Demo accounts (password `password`): admin `admin@techshop.test` (Super Admin), 
 
 ## Conventions
 
-- Never hardcode shop UI strings: use `__()` and add every new key to **both** `lang/vi.json` and `lang/en.json`. Admin views are written directly in Vietnamese.
+- Never hardcode shop UI strings: use `__()` and add every new key to **both** `lang/vi.json` and `lang/en.json`. Admin views are written directly in English (no `__()` keys needed); admin validation messages, enum labels and dates are English because admin routes run with the `en` locale.
 - Enum labels (`label()`) go through `__()` too; use `Enum::options()` for selects.
 - Code, identifiers and commit messages are in English.
 - Credentials for payment gateways come from `.env` via `config/payments.php`; use the sandbox/test modes in development.

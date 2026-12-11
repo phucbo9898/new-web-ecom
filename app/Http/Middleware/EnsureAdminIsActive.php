@@ -18,7 +18,7 @@ class EnsureAdminIsActive
             Auth::guard('admin')->logout();
             $request->session()->regenerateToken();
 
-            return redirect()->route('admin.login')->withErrors(['email' => 'Tài khoản của bạn đã bị khóa.']);
+            return redirect()->route('admin.login')->withErrors(['email' => 'Your account has been deactivated.']);
         }
 
         return $next($request);

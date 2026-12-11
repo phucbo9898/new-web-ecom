@@ -1,5 +1,5 @@
 {{-- A filter dropdown for <x-admin.filter-bar>; submits the form when changed. --}}
-@props(['name', 'options' => [], 'placeholder' => 'Tất cả'])
+@props(['name', 'options' => [], 'placeholder' => 'All'])
 <select name="{{ $name }}" onchange="this.form.requestSubmit()" aria-label="{{ $placeholder }}"
         {{ $attributes->class('rounded-md border-gray-300 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500') }}>
     <option value="">{{ $placeholder }}</option>

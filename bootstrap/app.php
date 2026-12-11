@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdminIsActive;
+use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            Route::middleware('web')
+            Route::middleware(['web', SetAdminLocale::class])
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Set the locale before authentication runs, so auth redirects (guest -> login) use the right language.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SetLocale::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SetAdminLocale::class);
 
         // Guests hitting a protected page go to the login page of the right area.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*')
