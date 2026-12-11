@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\SerialController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,5 +30,12 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
         Route::resource('attributes', AttributeController::class)->except('show');
         Route::resource('products', ProductController::class)->except('show');
         Route::post('products/{product}/restore', [ProductController::class, 'restore'])->whereNumber('product')->name('products.restore');
+    });
+
+    Route::middleware('can:inventory.manage')->group(function () {
+        Route::get('products/{product}/serials', [SerialController::class, 'index'])->name('products.serials.index');
+        Route::post('products/{product}/serials', [SerialController::class, 'store'])->name('products.serials.store');
+        Route::patch('serials/{serial}', [SerialController::class, 'update'])->name('serials.update');
+        Route::delete('serials/{serial}', [SerialController::class, 'destroy'])->name('serials.destroy');
     });
 });

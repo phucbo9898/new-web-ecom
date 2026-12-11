@@ -327,7 +327,14 @@
                             class="inline-flex items-center gap-1.5 rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-600">
                         <x-admin.icon name="plus" /> Add variant
                     </button>
-                    <p class="text-xs text-gray-500" x-show="trackSerial">Stock of IMEI-tracked products comes from their in-stock IMEIs.</p>
+                    <p class="text-xs text-gray-500" x-show="trackSerial">
+                        Stock of IMEI-tracked products comes from their in-stock IMEIs.
+                        @if ($editing && $product->track_serial)
+                            @can('inventory.manage')
+                                <a href="{{ route('admin.products.serials.index', $product) }}" class="ml-1 font-medium text-indigo-600 hover:underline">Manage IMEIs →</a>
+                            @endcan
+                        @endif
+                    </p>
                 </div>
             </x-admin.card>
 
