@@ -66,14 +66,49 @@
                     }
                 },
                 suggestSku(combo) {
-                    const base = (this.$refs.nameVi?.value || 'SKU').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd');
-                    const parts = [base, ...this.axes.map(id => this.specDefinitions[id].values.find(v => String(v.id) === String(combo[id]))?.label || '')];
-                    return parts.join('-').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
+                    // ASCII, upper case, dashes: "Đen" -> "DEN" (Đ/đ has no combining accent to strip).
+                    const ascii = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd');
+                    const parts = [this.$refs.nameVi?.value || 'SKU', ...this.axes.map(id => this.specDefinitions[id].values.find(v => String(v.id) === String(combo[id]))?.label || '')];
+                    return ascii(parts.join('-')).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
                 },
                 moveImage(i, step) {
                     const j = i + step;
                     if (j < 0 || j >= this.images.length) return;
                     [this.images[i], this.images[j]] = [this.images[j], this.images[i]];
+                },
+                // New uploads: previewed before saving; the real file input is rebuilt from this list.
+                newImages: [],
+                imageProblems: [],
+                get keptImages() { return this.images.filter(img => !img.removed).length; },
+                get mainImage() {
+                    const kept = this.images.find(img => !img.removed);
+                    return kept ? 'old-' + kept.id : (this.newImages[0] ? 'new-' + this.newImages[0].key : null);
+                },
+                addImages(event) {
+                    this.imageProblems = [];
+                    for (const file of event.target.files) {
+                        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                            this.imageProblems.push(`${file.name} is not a JPG, PNG or WebP image.`);
+                        } else if (file.size > 4 * 1024 * 1024) {
+                            this.imageProblems.push(`${file.name} is larger than 4 MB.`);
+                        } else if (this.keptImages + this.newImages.length >= {{ \App\Http\Requests\Admin\ProductRequest::MAX_IMAGES }}) {
+                            this.imageProblems.push(`${file.name} was not added: a product can have at most {{ \App\Http\Requests\Admin\ProductRequest::MAX_IMAGES }} images.`);
+                        } else {
+                            this.newImages.push({ key: this.next++, file, url: URL.createObjectURL(file) });
+                        }
+                    }
+                    event.target.value = '';
+                    this.syncUploads();
+                },
+                removeNewImage(i) {
+                    URL.revokeObjectURL(this.newImages[i].url);
+                    this.newImages.splice(i, 1);
+                    this.syncUploads();
+                },
+                syncUploads() {
+                    const files = new DataTransfer();
+                    this.newImages.forEach(img => files.items.add(img.file));
+                    this.$refs.uploads.files = files.files;
                 },
                 error(key) { return (this.errors[key] || [])[0]; },
                 hasErrors(prefix) { return Object.keys(this.errors).some(k => k === prefix || k.startsWith(prefix + '.')); },
@@ -341,11 +376,11 @@
             {{-- Images --}}
             <x-admin.card title="Images">
                 <p class="mb-3 text-sm text-gray-500">The first image is the main image. JPG, PNG or WebP, up to 4 MB each, {{ \App\Http\Requests\Admin\ProductRequest::MAX_IMAGES }} images at most.</p>
-                <div class="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-5" x-show="images.length">
+                <div class="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-6" x-show="images.length || newImages.length">
                     <template x-for="(img, i) in images" :key="img.id">
                         <div class="relative rounded-md border p-1" :class="img.removed ? 'border-red-300 opacity-40' : 'border-gray-200'">
-                            <img :src="img.url" alt="" class="aspect-square w-full rounded object-contain">
-                            <span x-show="i === 0 && !img.removed" class="absolute left-1 top-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-medium text-white">Main</span>
+                            <img :src="img.url" alt="" class="aspect-square w-full rounded bg-gray-50 object-contain">
+                            <span x-show="mainImage === 'old-' + img.id" class="absolute left-1 top-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-medium text-white">Main</span>
                             <input type="hidden" name="image_order[]" :value="img.id" :disabled="img.removed">
                             <input type="hidden" name="remove_images[]" :value="img.id" :disabled="!img.removed">
                             <div class="mt-1 flex justify-between text-xs">
@@ -358,10 +393,30 @@
                             </div>
                         </div>
                     </template>
+                    <template x-for="(img, i) in newImages" :key="img.key">
+                        <div class="relative rounded-md border border-dashed border-indigo-300 p-1">
+                            <img :src="img.url" alt="" class="aspect-square w-full rounded bg-gray-50 object-contain">
+                            <span class="absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-white"
+                                  :class="mainImage === 'new-' + img.key ? 'bg-indigo-600' : 'bg-gray-500'"
+                                  x-text="mainImage === 'new-' + img.key ? 'Main · new' : 'New'"></span>
+                            <div class="mt-1 flex justify-between text-xs">
+                                <span class="truncate text-gray-500" x-text="img.file.name"></span>
+                                <button type="button" class="rounded px-1 text-red-600" @click="removeNewImage(i)">Remove</button>
+                            </div>
+                        </div>
+                    </template>
                 </div>
-                <input type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp"
-                       class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100">
-                <p class="mt-1 text-xs text-gray-500">New images are added after the existing ones.</p>
+                <input type="file" name="images[]" multiple x-ref="uploads" class="hidden">
+                <label class="flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-gray-300 px-4 py-6 text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-600">
+                    <x-admin.icon name="plus" class="mb-1 h-5 w-5" />
+                    <span>Choose images</span>
+                    <span class="text-xs text-gray-400">You can pick several at once; new images go after the existing ones.</span>
+                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" class="sr-only" @change="addImages($event)">
+                </label>
+                <template x-for="problem in imageProblems"><p class="mt-1 text-sm text-red-600" x-text="problem"></p></template>
+                @if ($errors->any())
+                    <p class="mt-1 text-xs text-amber-700">Images chosen before the failed save were not uploaded: please choose them again.</p>
+                @endif
             </x-admin.card>
             <div class="flex justify-end gap-3">
                 <a href="{{ route('admin.products.index') }}" class="rounded-md border px-4 py-2 text-sm hover:bg-gray-50">Cancel</a>

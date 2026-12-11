@@ -53,6 +53,19 @@ Demo accounts (password `password`): admin `admin@techshop.test` (Super Admin), 
 - Code, identifiers and commit messages are in English.
 - Credentials for payment gateways come from `.env` via `config/payments.php`; use the sandbox/test modes in development.
 
+## Gotchas (lessons learned)
+
+- **Uploaded images 404 without the storage link.** Media files live on the `public` disk (`storage/app/public`) and are served from `/storage/...` through the `public/storage` symlink, which is gitignored. On a fresh clone run `sail artisan storage:link` (part of `composer setup`), or from the host `ln -s ../storage/app/public public/storage` (`storage:link --relative` needs symfony/filesystem, which isn't installed). Pest uses `Storage::fake()`, so tests never catch a missing link — after touching uploads, upload a real file in the browser and check the image URL returns 200.
+- **New Tailwind classes need a build.** No Vite dev server runs by default, so classes added to Blade views don't exist until `sail npm run build` (or `sail npm run dev` is running).
+- **Screenshots/E2E over http, not `file://`.** Opened as a file, the Vite module is blocked by CORS and Alpine never runs (no previews, `x-cloak` content stays hidden). Copy the HTML into `public/` temporarily, load it from `http://localhost`, then delete it.
+- **Chosen files are lost when validation fails.** Browsers can't refill `<input type="file">` after a redirect, so the admin must pick images again; the forms say so. Previews are client-side only (`URL.createObjectURL`); the server still validates type and size.
+- **Product images upload through a hidden input.** The visible picker in `admin/products/form` adds files to Alpine state and copies them into the hidden `images[]` input with `DataTransfer`, so previews can be removed one by one before saving.
+- **Turning on IMEI tracking takes two saves.** A variant's stock must be 0 before `track_serial` is switched on (stock then comes from in-stock serials); the form shows "Set the stock of these variants to 0 before turning on IMEI tracking…".
+- **Factory IMEIs are random digits** (`35` + 13 digits), so most fail the Luhn check that the admin "Add IMEIs" form applies to 15-digit numbers (`App\Support\Imei`). Don't paste them into that form or use them in tests of it; a valid sample is `353918053785826`.
+- **Product descriptions are stored as HTML.** Sanitize them before rendering in the shop (phase 2 shop pages).
+- **MySQL JSON columns don't keep key order.** Compare translated arrays with `toEqual`, not `toBe`.
+- **Strict models.** `Model::shouldBeStrict()` throws on lazy loading; eager-load in controllers, including on the edit forms' Alpine state.
+
 ## Definition of done (applies to every feature)
 
 A feature is **done only when its test cases are listed and all of them pass**. For each feature:

@@ -36,13 +36,7 @@
             </x-admin.card>
 
             <x-admin.card title="Logo">
-                @if ($url = $brand->getFirstMediaUrl('logo'))
-                    <img src="{{ $url }}" alt="" class="mb-3 h-24 w-24 rounded border border-gray-200 bg-white object-contain p-2">
-                    <label class="mb-3 flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="remove_logo" value="1" class="rounded border-gray-300 text-red-600"> Remove current logo
-                    </label>
-                @endif
-                <x-admin.input name="logo" type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP, up to 2 MB." />
+                <x-admin.image-upload name="logo" remove-name="remove_logo" fit="object-contain p-2" :current="$brand->getFirstMediaUrl('logo') ?: null" />
             </x-admin.card>
 
             <div class="flex gap-3">

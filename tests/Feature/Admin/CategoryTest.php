@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Js;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
@@ -293,6 +294,21 @@ describe('updating', function () {
 
         $this->put("/admin/categories/{$category->id}", categoryPayload(['remove_image' => '1']));
         expect($category->fresh()->getMedia('image'))->toBeEmpty();
+    });
+
+    it('shows the current image, a preview picker and a remove toggle on the edit form', function () {
+        $category = Category::factory()->create();
+        $this->actingAs(catalogStaff(), 'admin')
+            ->put("/admin/categories/{$category->id}", categoryPayload(['image' => UploadedFile::fake()->image('phone.jpg')]));
+        $url = $category->fresh()->getFirstMediaUrl('image');
+
+        expect(parse_url($url, PHP_URL_PATH))->toStartWith('/storage/');
+        $this->get("/admin/categories/{$category->id}/edit")
+            ->assertOk()
+            ->assertSee('current: '.Js::from($url), false)
+            ->assertSee('name="image"', false)
+            ->assertSee('name="remove_image"', false)
+            ->assertSee('alt="Preview"', false);
     });
 
     it('returns 404 for a category that does not exist', function () {

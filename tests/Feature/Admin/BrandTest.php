@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Js;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
@@ -234,6 +235,21 @@ describe('updating', function () {
 
         $this->put("/admin/brands/{$brand->id}", brandPayload(['remove_logo' => '1']));
         expect($brand->fresh()->getMedia('logo'))->toBeEmpty();
+    });
+
+    it('shows the current logo, a preview picker and a remove toggle on the edit form', function () {
+        $this->actingAs(catalogStaff(), 'admin')
+            ->post('/admin/brands', brandPayload(['logo' => UploadedFile::fake()->image('apple.png')]));
+        $brand = Brand::sole();
+        $url = $brand->getFirstMediaUrl('logo');
+
+        expect(parse_url($url, PHP_URL_PATH))->toStartWith('/storage/');
+        $this->get("/admin/brands/{$brand->id}/edit")
+            ->assertOk()
+            ->assertSee('current: '.Js::from($url), false)
+            ->assertSee('name="logo"', false)
+            ->assertSee('name="remove_logo"', false)
+            ->assertSee('alt="Preview"', false);
     });
 
     it('returns 404 for a brand that does not exist', function () {

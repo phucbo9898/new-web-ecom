@@ -80,13 +80,7 @@
             </x-admin.card>
 
             <x-admin.card title="Image">
-                @if ($url = $category->getFirstMediaUrl('image'))
-                    <img src="{{ $url }}" alt="" class="mb-3 h-32 w-32 rounded object-cover">
-                    <label class="mb-3 flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="remove_image" value="1" class="rounded border-gray-300 text-red-600"> Remove current image
-                    </label>
-                @endif
-                <x-admin.input name="image" type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP, up to 2 MB." />
+                <x-admin.image-upload name="image" remove-name="remove_image" :current="$category->getFirstMediaUrl('image') ?: null" />
             </x-admin.card>
 
             <div class="flex gap-3">

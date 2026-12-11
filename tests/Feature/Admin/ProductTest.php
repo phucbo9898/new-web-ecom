@@ -588,6 +588,28 @@ describe('updating', function () {
         $this->actingAs(catalogStaff(), 'admin')->get('/admin/products/999/edit')->assertNotFound();
     });
 
+    it('has a multi-image picker with previews on the create form', function () {
+        $this->actingAs(catalogStaff(), 'admin')->get('/admin/products/create')
+            ->assertOk()
+            ->assertSee('name="images[]"', false)
+            ->assertSee('@change="addImages($event)"', false)
+            ->assertSee('accept="image/jpeg,image/png,image/webp"', false);
+    });
+
+    it('shows the uploaded thumbnail on the list and the edit form', function () {
+        $this->actingAs(catalogStaff(), 'admin')->post('/admin/products', productPayload(['images' => [UploadedFile::fake()->image('a.jpg', 800, 800)]]));
+        $product = Product::sole();
+        $media = $product->getFirstMedia('images');
+        $thumb = $media->getUrl('thumb');
+
+        expect(parse_url($thumb, PHP_URL_PATH))->toStartWith('/storage/')
+            ->and($media->hasGeneratedConversion('thumb'))->toBeTrue();
+        Storage::disk('public')->assertExists($media->getPathRelativeToRoot('thumb'));
+
+        $this->get('/admin/products')->assertOk()->assertSee('src="'.$thumb.'"', false);
+        expect($this->get("/admin/products/{$product->id}/edit")->viewData('state')['images'][0]['url'])->toBe($thumb);
+    });
+
     it('shows the current specs, variants and images on the edit form', function () {
         $this->actingAs(catalogStaff(), 'admin')->post('/admin/products', productPayload([...twoVariants(), 'images' => [UploadedFile::fake()->image('a.jpg')]]));
         $product = Product::sole();
