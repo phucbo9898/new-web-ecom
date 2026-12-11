@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,8 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Staff with catalog.manage (Warehouse Staff). Needs RolePermissionSeeder to have run. */
+function catalogStaff(): Admin
 {
-    // ..
+    return Admin::factory()->create()->assignRole('Warehouse Staff');
 }

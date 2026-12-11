@@ -14,11 +14,6 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-function catalogStaff(): Admin
-{
-    return Admin::factory()->create()->assignRole('Warehouse Staff');
-}
-
 function categoryPayload(array $overrides = []): array
 {
     return array_replace_recursive([

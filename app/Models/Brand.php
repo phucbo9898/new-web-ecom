@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AdminSearchable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,9 +14,14 @@ use Spatie\Translatable\HasTranslations;
 #[Fillable(['name', 'slug', 'description', 'is_active', 'sort_order'])]
 class Brand extends Model implements HasMedia
 {
-    use HasFactory, HasTranslations, InteractsWithMedia;
+    use AdminSearchable, HasFactory, HasTranslations, InteractsWithMedia;
 
     public array $translatable = ['description'];
+
+    /** Admin search: name or slug (the slug also matches accent-free input). */
+    protected array $searchable = ['name', 'slug'];
+
+    protected array $searchableSlugs = ['slug'];
 
     protected function casts(): array
     {

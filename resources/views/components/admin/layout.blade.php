@@ -6,7 +6,7 @@
         ['Orders', null, 'orders.view'],
         ['Products', null, 'catalog.manage'],
         ['Categories', 'admin.categories.index', 'catalog.manage'],
-        ['Brands', null, 'catalog.manage'],
+        ['Brands', 'admin.brands.index', 'catalog.manage'],
         ['Specifications', null, 'catalog.manage'],
         ['Inventory & IMEI', null, 'inventory.manage'],
         ['Customers', null, 'customers.manage'],
