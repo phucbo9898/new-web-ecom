@@ -8,15 +8,49 @@ use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
-    public function index(): View
+    /** Tree of all categories; a flat list of matches (with their parent path) while searching or filtering. */
+    public function index(Request $request): View
     {
+        $search = Str::limit(trim($request->string('q')), 100, '');
+        $status = in_array($request->query('status'), ['active', 'inactive'], true) ? $request->query('status') : null;
+        $filtering = $search !== '' || $status !== null;
+        $counts = ['products', 'specs', 'children'];
+
+        if (! $filtering) {
+            $categories = Category::tree(with: ['media'], withCount: $counts);
+        } else {
+            $all = Category::get(['id', 'parent_id', 'name']);
+            $names = $all->mapWithKeys(fn (Category $c) => [$c->id => $c->getTranslation('name', 'vi')]);
+            $parents = $all->pluck('parent_id', 'id');
+
+            $categories = Category::query()
+                ->with('media')->withCount($counts)
+                ->search($search)
+                ->when($status, fn ($query) => $query->where('is_active', $status === 'active'))
+                ->orderBy('sort_order')->orderBy('id')
+                ->get()
+                ->each(function (Category $category) use ($names, $parents) {
+                    $path = [];
+                    for ($id = $parents[$category->id] ?? null; $id; $id = $parents[$id] ?? null) {
+                        array_unshift($path, $names[$id]);
+                    }
+                    $category->depth = 0;
+                    $category->path = $path;
+                })
+                ->all();
+        }
+
         return view('admin.categories.index', [
-            'categories' => Category::tree(with: ['media'], withCount: ['products', 'specs', 'children']),
+            'categories' => $categories,
+            'filtering' => $filtering,
+            'total' => $filtering ? Category::count() : count($categories),
         ]);
     }
 

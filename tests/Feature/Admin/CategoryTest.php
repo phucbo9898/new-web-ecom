@@ -348,3 +348,82 @@ describe('deleting', function () {
         expect(Category::whereKey($category->id)->exists())->toBeTrue();
     })->with(['active product' => false, 'soft-deleted product' => true]);
 });
+
+describe('searching', function () {
+    beforeEach(function () {
+        $this->phones = Category::factory()->create(['name' => ['vi' => 'Điện thoại', 'en' => 'Phones'], 'slug' => ['vi' => 'dien-thoai', 'en' => 'phones']]);
+        $this->accessories = Category::factory()->create(['name' => ['vi' => 'Phụ kiện', 'en' => 'Accessories'], 'slug' => ['vi' => 'phu-kien', 'en' => 'accessories']]);
+        $this->headphones = Category::factory()->create(['name' => ['vi' => 'Tai nghe', 'en' => 'Headphones'], 'slug' => ['vi' => 'tai-nghe', 'en' => 'headphones'], 'parent_id' => $this->accessories->id]);
+        $this->hidden = Category::factory()->create(['name' => ['vi' => 'Đồng hồ thông minh', 'en' => 'Smartwatches'], 'slug' => ['vi' => 'dong-ho', 'en' => 'smartwatches'], 'is_active' => false]);
+        $this->actingAs(catalogStaff(), 'admin');
+    });
+
+    function foundNames($response): array
+    {
+        return collect($response->viewData('categories'))->map->getTranslation('name', 'vi')->sort()->values()->all();
+    }
+
+    it('finds categories by Vietnamese name, ignoring case', function () {
+        $response = $this->get('/admin/categories?q=ĐIỆN THOẠI')->assertOk();
+        expect(foundNames($response))->toBe(['Điện thoại']);
+    });
+
+    it('finds categories by English name', function () {
+        expect(foundNames($this->get('/admin/categories?q=head')))->toBe(['Tai nghe']);
+    });
+
+    it('finds categories when typed without accents', function () {
+        expect(foundNames($this->get('/admin/categories?q=dien thoai')))->toBe(['Điện thoại'])
+            ->and(foundNames($this->get('/admin/categories?q=phu kien')))->toBe(['Phụ kiện']);
+    });
+
+    it('finds categories by slug', function () {
+        expect(foundNames($this->get('/admin/categories?q=smartwatches')))->toBe(['Đồng hồ thông minh']);
+    });
+
+    it('filters by status', function () {
+        expect(foundNames($this->get('/admin/categories?status=inactive')))->toBe(['Đồng hồ thông minh'])
+            ->and(foundNames($this->get('/admin/categories?status=active')))->toBe(['Phụ kiện', 'Tai nghe', 'Điện thoại']);
+    });
+
+    it('combines the keyword with the status filter', function () {
+        expect(foundNames($this->get('/admin/categories?q=o&status=inactive')))->toBe(['Đồng hồ thông minh']);
+    });
+
+    it('shows the parent path of a matching child', function () {
+        $this->get('/admin/categories?q=tai nghe')
+            ->assertSeeInOrder(['Tìm thấy', '1', 'Phụ kiện ›', 'Tai nghe']);
+    });
+
+    it('shows an empty state when nothing matches', function () {
+        $response = $this->get('/admin/categories?q=không-tồn-tại')
+            ->assertOk()
+            ->assertSee('Không tìm thấy danh mục nào phù hợp')
+            ->assertSee('Xoá lọc');
+        expect($response->viewData('categories'))->toBeEmpty();
+    });
+
+    it('treats % and _ as plain characters', function () {
+        expect($this->get('/admin/categories?q=%25')->viewData('categories'))->toBeEmpty()
+            ->and($this->get('/admin/categories?q=_')->viewData('categories'))->toBeEmpty();
+    });
+
+    it('shows the full tree for a blank keyword and ignores an unknown status', function () {
+        $response = $this->get('/admin/categories?q=%20%20&status=bogus')->assertOk()->assertDontSee('Tìm thấy');
+
+        expect($response->viewData('filtering'))->toBeFalse()
+            ->and($response->viewData('categories'))->toHaveCount(4);
+    });
+
+    it('keeps the keyword and status in the filter form', function () {
+        $this->get('/admin/categories?q=tai&status=active')
+            ->assertSee('value="tai"', false)
+            ->assertSee('<option value="active" selected', false);
+    });
+
+    it('still forbids staff without the permission when searching', function () {
+        $this->actingAs(Admin::factory()->create()->assignRole('Customer Support'), 'admin')
+            ->get('/admin/categories?q=dien')
+            ->assertForbidden();
+    });
+});

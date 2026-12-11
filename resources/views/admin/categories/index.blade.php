@@ -2,7 +2,7 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
             <p class="text-sm text-gray-500">Quản lý cây danh mục sản phẩm và các thông số kỹ thuật dùng cho từng danh mục.</p>
-            <p class="mt-1 text-xs text-gray-400">{{ count($categories) }} danh mục · Sắp xếp theo thứ tự hiển thị</p>
+            <p class="mt-1 text-xs text-gray-400">{{ $total }} danh mục · Sắp xếp theo thứ tự hiển thị</p>
         </div>
         <a href="{{ route('admin.categories.create') }}"
            class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700">
@@ -12,6 +12,17 @@
     </div>
 
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-gray-200 px-5 py-4">
+            <x-admin.filter-bar :action="route('admin.categories.index')" placeholder="Tìm theo tên hoặc slug (vi/en)...">
+                <x-admin.filter-select name="status" placeholder="Mọi trạng thái" :options="['active' => 'Hiển thị', 'inactive' => 'Đang ẩn']" />
+            </x-admin.filter-bar>
+            @if ($filtering)
+                <p class="mt-3 text-sm text-gray-500">
+                    Tìm thấy <span class="font-medium text-gray-900">{{ count($categories) }}</span> danh mục
+                    @if (filled(request('q'))) cho “<span class="font-medium text-gray-900">{{ request('q') }}</span>”@endif
+                </p>
+            @endif
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="border-b border-gray-200 bg-gray-50 text-left text-xs font-medium text-gray-500">
@@ -46,6 +57,9 @@
                                         </span>
                                     @endif
                                     <div class="min-w-0">
+                                        @if (! empty($category->path))
+                                            <p class="truncate text-xs text-gray-400">{{ implode(' › ', $category->path) }} ›</p>
+                                        @endif
                                         <a href="{{ route('admin.categories.edit', $category) }}" class="font-medium text-gray-900 hover:text-indigo-600">{{ $name }}</a>
                                         <p class="truncate text-xs {{ $nameEn ? 'text-gray-500' : 'italic text-amber-600' }}">{{ $nameEn ?: 'Chưa có tên tiếng Anh' }}</p>
                                     </div>
@@ -100,8 +114,13 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-5 py-12 text-center">
-                                <p class="text-sm text-gray-500">Chưa có danh mục nào.</p>
-                                <a href="{{ route('admin.categories.create') }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Tạo danh mục đầu tiên</a>
+                                @if ($filtering)
+                                    <p class="text-sm text-gray-500">Không tìm thấy danh mục nào phù hợp.</p>
+                                    <a href="{{ route('admin.categories.index') }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Xoá bộ lọc</a>
+                                @else
+                                    <p class="text-sm text-gray-500">Chưa có danh mục nào.</p>
+                                    <a href="{{ route('admin.categories.create') }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Tạo danh mục đầu tiên</a>
+                                @endif
                             </td>
                         </tr>
                     @endforelse

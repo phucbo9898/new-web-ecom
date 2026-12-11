@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AdminSearchable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,9 +17,14 @@ use Spatie\Translatable\HasTranslations;
 #[Fillable(['parent_id', 'name', 'slug', 'description', 'meta_title', 'meta_description', 'icon', 'is_active', 'sort_order'])]
 class Category extends Model implements HasMedia
 {
-    use HasFactory, HasTranslations, InteractsWithMedia;
+    use AdminSearchable, HasFactory, HasTranslations, InteractsWithMedia;
 
     public array $translatable = ['name', 'slug', 'description', 'meta_title', 'meta_description'];
+
+    /** Admin search: name in any locale, or the slug for accent-free input. */
+    protected array $searchable = ['name'];
+
+    protected array $searchableSlugs = ['slug'];
 
     protected function casts(): array
     {
