@@ -1,0 +1,21 @@
+<?php
+
+use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\DashboardController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Admin routes — loaded from bootstrap/app.php with the "web" middleware group,
+| URL prefix "/admin" and name prefix "admin.". Vietnamese UI only.
+*/
+
+Route::middleware('guest:admin')->group(function () {
+    Route::get('login', [LoginController::class, 'create'])->name('login');
+    Route::post('login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+});
+
+Route::middleware(['auth:admin', 'admin.active'])->group(function () {
+    Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
+});
