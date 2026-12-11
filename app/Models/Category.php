@@ -58,6 +58,57 @@ class Category extends Model implements HasMedia
         $query->where('is_active', true);
     }
 
+    /**
+     * IDs of every category below this one (children, grandchildren...).
+     *
+     * @return list<int>
+     */
+    public function descendantIds(): array
+    {
+        $parents = self::query()->whereNotNull('parent_id')->pluck('parent_id', 'id');
+        $ids = [];
+        $queue = [$this->id];
+
+        while ($queue) {
+            $current = array_shift($queue);
+            foreach ($parents as $id => $parentId) {
+                if ($parentId === $current && ! in_array($id, $ids, true)) {
+                    $ids[] = $id;
+                    $queue[] = $id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * All categories in tree order (parents first, then their children), each with a `depth` attribute.
+     *
+     * @param  list<int>  $except  IDs to leave out together with their subtrees
+     * @return list<self>
+     */
+    public static function tree(array $except = [], array $with = [], array $withCount = []): array
+    {
+        $byParent = self::query()->with($with)->withCount($withCount)
+            ->orderBy('sort_order')->orderBy('id')->get()->groupBy('parent_id');
+        $result = [];
+
+        $walk = function (?int $parentId, int $depth) use (&$walk, &$result, $byParent, $except) {
+            foreach ($byParent->get($parentId ?? '', []) as $category) {
+                if (in_array($category->id, $except, true)) {
+                    continue;
+                }
+                $category->depth = $depth;
+                $result[] = $category;
+                $walk($category->id, $depth + 1);
+            }
+        };
+        $walk(null, 0);
+
+        return $result;
+    }
+
     /** Find by slug in the given locale (slugs are translated). */
     public function scopeWhereSlug(Builder $query, string $slug, ?string $locale = null): void
     {

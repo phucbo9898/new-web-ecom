@@ -1,11 +1,11 @@
 @props(['title' => 'Bảng điều khiển'])
 @php
-    // Sidebar: [label, route name|null (not built yet), permission]
+    // Sidebar: [label, route name|null (not built yet), permission]. Active when the current route shares the name prefix.
     $menu = [
         ['Tổng quan', 'admin.dashboard', 'dashboard.view'],
         ['Đơn hàng', null, 'orders.view'],
         ['Sản phẩm', null, 'catalog.manage'],
-        ['Danh mục', null, 'catalog.manage'],
+        ['Danh mục', 'admin.categories.index', 'catalog.manage'],
         ['Thương hiệu', null, 'catalog.manage'],
         ['Thông số kỹ thuật', null, 'catalog.manage'],
         ['Kho & IMEI', null, 'inventory.manage'],
@@ -38,7 +38,7 @@
                 @can($permission)
                     @if ($route)
                         <a href="{{ route($route) }}"
-                           @class(['block rounded-md px-3 py-2 hover:bg-gray-800 hover:text-white', 'bg-gray-800 text-white' => request()->routeIs($route)])>{{ $label }}</a>
+                           @class(['block rounded-md px-3 py-2 hover:bg-gray-800 hover:text-white', 'bg-gray-800 text-white' => request()->routeIs($route, \Illuminate\Support\Str::beforeLast($route, '.index').'.*')])>{{ $label }}</a>
                     @else
                         <span class="flex items-center justify-between rounded-md px-3 py-2 text-gray-500" title="Sắp có">
                             {{ $label }} <span class="text-[10px] uppercase">Sắp có</span>
@@ -71,6 +71,9 @@
         <main class="flex-1 p-4 lg:p-8">
             @if (session('success'))
                 <div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
             @endif
             {{ $slot }}
         </main>
