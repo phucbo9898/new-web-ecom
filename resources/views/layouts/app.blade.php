@@ -21,5 +21,7 @@
 
             @include('layouts.footer')
         </div>
+
+        <x-shop.compare-bar :items="$compareItems ?? []" />
     </body>
 </html>

@@ -56,4 +56,6 @@
             @endif
         </div>
     @endif
+
+    <x-shop.compare-button :product="$product" class="mt-2" />
 </article>

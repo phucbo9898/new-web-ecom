@@ -147,13 +147,17 @@
                         </span>
                     </p>
 
-                    {{-- The cart arrives in phase 3; the button is shown disabled until then. --}}
-                    <button type="button" disabled data-add-to-cart
-                            class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[16rem]"
-                            title="{{ __('Coming soon') }}">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" /></svg>
-                        <span x-text="current.stock > 0 ? @js(__('Add to cart')) : @js(__('Out of stock'))">{{ $selectedVariant->isInStock() ? __('Add to cart') : __('Out of stock') }}</span>
-                    </button>
+                    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        {{-- The cart arrives in phase 3; the button is shown disabled until then. --}}
+                        <button type="button" disabled data-add-to-cart
+                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[16rem]"
+                                title="{{ __('Coming soon') }}">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" /></svg>
+                            <span x-text="current.stock > 0 ? @js(__('Add to cart')) : @js(__('Out of stock'))">{{ $selectedVariant->isInStock() ? __('Add to cart') : __('Out of stock') }}</span>
+                        </button>
+
+                        <x-shop.compare-button :product="$product" variant="page" />
+                    </div>
                 </div>
 
                 <ul class="mt-6 grid gap-3 border-t border-gray-100 pt-5 text-sm text-gray-600 sm:grid-cols-2">

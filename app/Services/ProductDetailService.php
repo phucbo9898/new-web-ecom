@@ -95,6 +95,16 @@ class ProductDetailService
      */
     public function specs(Product $product): array
     {
+        return array_values($this->specsByAttribute($product));
+    }
+
+    /**
+     * Same as specs(), keyed by attribute id (the compare page lines up products by it).
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function specsByAttribute(Product $product): array
+    {
         $order = $product->category->specs()->pluck('attributes.id')->flip();
 
         return $product->attributeValues
@@ -105,8 +115,8 @@ class ProductDetailService
                 $pair[0]->attribute->sort_order,
                 $pair[0]->attribute_id,
             ])
-            ->map(fn (array $pair) => [$pair[0]->attribute->name, $pair[1]])
-            ->values()->all();
+            ->mapWithKeys(fn (array $pair) => [$pair[0]->attribute_id => [$pair[0]->attribute->name, $pair[1]]])
+            ->all();
     }
 
     private function specValue(ProductAttributeValue $row): string

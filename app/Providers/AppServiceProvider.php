@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Admin;
 use App\Models\Category;
+use App\Services\CompareService;
 use App\Support\LocalizedUrlGenerator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +46,11 @@ class AppServiceProvider extends ServiceProvider
                 ->whereNull('parent_id')->whereIn('id', $visible)->orderBy('sort_order')
                 ->with(['children' => fn ($q) => $q->whereIn('id', $visible)])
                 ->get());
+        });
+
+        // Comparison list for the header badge, the compare bar and the Alpine store (no query when it is empty).
+        View::composer('layouts.app', function ($view) {
+            $view->with('compareItems', app(CompareService::class)->summary());
         });
 
         // Super Admin passes every permission check.

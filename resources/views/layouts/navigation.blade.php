@@ -22,6 +22,13 @@
             <div class="hidden items-center gap-2 sm:flex">
                 <x-shop.language-switcher :alternate-urls="$alternateUrls ?? null" />
 
+                <a href="{{ route('compare.index') }}" class="relative inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-gray-600 hover:text-indigo-600" data-compare-link>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v14H4zM14 5h6v14h-6zM12 3v18" /></svg>
+                    {{ __('Compare') }}
+                    <span x-show="$store.compare.items.length" x-text="$store.compare.items.length" @if (empty($compareItems)) style="display: none" @endif
+                          class="rounded-full bg-indigo-600 px-1.5 text-xs font-semibold leading-5 text-white" data-compare-count>{{ count($compareItems ?? []) }}</span>
+                </a>
+
                 <span class="px-2 py-2 text-sm text-gray-600" title="{{ __('Cart') }}">🛒 {{ __('Cart') }}</span>
 
                 @auth
@@ -95,6 +102,7 @@
         <div class="space-y-1 py-2">
             <x-responsive-nav-link :href="route('home')" :active="route_is('home')">{{ __('Home') }}</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('products.index')" :active="route_is('products.index')">{{ __('All products') }}</x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('compare.index')" :active="route_is('compare.index')">{{ __('Compare products') }} (<span x-text="$store.compare.items.length">{{ count($compareItems ?? []) }}</span>)</x-responsive-nav-link>
             @foreach ($navCategories as $navCategory)
                 <x-responsive-nav-link :href="route('categories.show', $navCategory->slug)">{{ $navCategory->name }}</x-responsive-nav-link>
             @endforeach
