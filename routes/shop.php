@@ -7,6 +7,7 @@ use App\Http\Controllers\Shop\CategoryController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\CompareController;
 use App\Http\Controllers\Shop\HomeController;
+use App\Http\Controllers\Shop\OrderController;
 use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\SetPasswordController;
 use App\Http\Controllers\Shop\WarrantyController;
@@ -60,6 +61,12 @@ Route::middleware('auth')->group(function () {
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Order history.
+    Route::get('account/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('account/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('account/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('account/orders/{order}/reorder', [OrderController::class, 'reorder'])->name('orders.reorder');
 
     // Address book.
     Route::get('account/addresses', [AddressController::class, 'index'])->name('addresses.index');

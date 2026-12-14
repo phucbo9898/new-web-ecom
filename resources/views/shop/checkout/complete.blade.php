@@ -68,7 +68,10 @@
             </dl>
         </section>
 
-        <div class="mt-6 text-center">
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+            @if (Auth::guard('web')->id() && Auth::guard('web')->id() === $order->user_id)
+                <a href="{{ route('orders.show', $order->code) }}" class="inline-block rounded-xl border border-indigo-200 bg-white px-6 py-3 text-sm font-semibold text-indigo-700 shadow-sm hover:border-indigo-400" data-order-details-link>{{ __('View order details') }}</a>
+            @endif
             <a href="{{ route('products.index') }}" class="inline-block rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">{{ __('Continue shopping') }}</a>
         </div>
     </div>

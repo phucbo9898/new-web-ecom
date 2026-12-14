@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CancelReason;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -71,6 +72,18 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** The cancel reason in the current language (a CancelReason value), or the customer's own words. */
+    public function cancelReasonLabel(): ?string
+    {
+        return CancelReason::tryFrom((string) $this->cancel_reason)?->label() ?? $this->cancel_reason;
+    }
+
+    /** Number of units in the order (items must be loaded or counted as items_sum_quantity). */
+    public function unitCount(): int
+    {
+        return (int) ($this->items_sum_quantity ?? $this->items->sum('quantity'));
     }
 
     public function shippingAddress(): string

@@ -3,6 +3,7 @@
 @php
     $links = [
         ['route' => 'dashboard', 'label' => __('My account'), 'icon' => 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
+        ['route' => 'orders.*', 'href' => route('orders.index'), 'label' => __('My orders'), 'icon' => 'M6 7h12l-1 13H7L6 7zm3 0V5a3 3 0 0 1 6 0v2'],
         ['route' => 'addresses.*', 'href' => route('addresses.index'), 'label' => __('Address book'), 'icon' => 'M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
         ['route' => 'profile.edit', 'label' => __('Profile'), 'icon' => 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0'],
     ];
@@ -21,7 +22,7 @@
                         <p class="truncate text-xs text-gray-500">{{ Auth::user()->email }}</p>
                     </div>
                 </div>
-                <ul class="mt-2 grid grid-cols-3 gap-1 lg:flex lg:flex-col">
+                <ul class="mt-2 grid grid-cols-4 gap-1 lg:flex lg:flex-col">
                     @foreach ($links as $link)
                         @php $active = route_is($link['route']); @endphp
                         <li>
