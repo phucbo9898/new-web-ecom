@@ -46,6 +46,7 @@
                         </x-slot>
                         <x-slot name="content">
                             <x-dropdown-link :href="route('dashboard')">{{ __('My account') }}</x-dropdown-link>
+                            <x-dropdown-link :href="route('addresses.index')">{{ __('Address book') }}</x-dropdown-link>
                             <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
@@ -119,6 +120,7 @@
             @endforeach
             @auth
                 <x-responsive-nav-link :href="route('dashboard')" :active="route_is('dashboard')">{{ __('My account') }}</x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('addresses.index')" :active="route_is('addresses.*')">{{ __('Address book') }}</x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('profile.edit')">{{ __('Profile') }}</x-responsive-nav-link>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

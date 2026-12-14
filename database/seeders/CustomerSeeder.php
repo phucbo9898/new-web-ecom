@@ -20,8 +20,7 @@ class CustomerSeeder extends Seeder
             'recipient_name' => 'Nguyễn Văn A',
             'phone' => '0901234567',
             'province' => 'TP. Hồ Chí Minh',
-            'district' => 'Quận 1',
-            'ward' => 'Phường Bến Nghé',
+            'ward' => 'Phường Sài Gòn',
             'address_line' => '123 Lê Lợi',
             'is_default' => true,
         ]);
