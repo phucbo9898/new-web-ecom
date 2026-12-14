@@ -8,6 +8,7 @@
             <p class="mb-2 font-semibold text-gray-900">{{ __('Customer support') }}</p>
             <p>{{ __('Hotline') }}: {{ \App\Models\Setting::get('store_phone') }}</p>
             <p>Email: {{ \App\Models\Setting::get('store_email') }}</p>
+            <p class="mt-2"><a href="{{ route('warranty') }}" class="font-medium text-indigo-600 hover:text-indigo-700">{{ __('Warranty lookup') }}</a></p>
         </div>
         <div>
             <p class="mb-2 font-semibold text-gray-900">{{ __('Address') }}</p>

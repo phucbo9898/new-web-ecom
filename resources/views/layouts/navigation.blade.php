@@ -89,6 +89,10 @@
                         </div>
                     @endif
                 @endforeach
+                <a href="{{ route('warranty') }}" @class(['ml-auto inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition', 'text-indigo-600' => route_is('warranty'), 'text-gray-600 hover:text-indigo-600' => ! route_is('warranty')]) data-nav-warranty>
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.6-4A12 12 0 0 1 12 3a12 12 0 0 1-8.6 3A12 12 0 0 0 12 21a12 12 0 0 0 8.6-15z" /></svg>
+                    {{ __('Warranty lookup') }}
+                </a>
             </div>
         </div>
     @endif
@@ -102,6 +106,7 @@
         <div class="space-y-1 py-2">
             <x-responsive-nav-link :href="route('home')" :active="route_is('home')">{{ __('Home') }}</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('products.index')" :active="route_is('products.index')">{{ __('All products') }}</x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('warranty')" :active="route_is('warranty')">{{ __('Warranty lookup') }}</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('compare.index')" :active="route_is('compare.index')">{{ __('Compare products') }} (<span x-text="$store.compare.items.length">{{ count($compareItems ?? []) }}</span>)</x-responsive-nav-link>
             @foreach ($navCategories as $navCategory)
                 <x-responsive-nav-link :href="route('categories.show', $navCategory->slug)">{{ $navCategory->name }}</x-responsive-nav-link>

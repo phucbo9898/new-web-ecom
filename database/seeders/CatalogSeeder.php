@@ -10,6 +10,7 @@ use App\Models\AttributeValue;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\Imei;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -34,6 +35,35 @@ class CatalogSeeder extends Seeder
 
         foreach ($this->products() as $data) {
             $this->createProduct($data, $categories[$data['category']], $brands[$data['brand']]);
+        }
+
+        $this->seedWarrantyDemo();
+    }
+
+    /**
+     * Sold/returned units to try the shop's warranty lookup with (listed in CLAUDE.md). They are not in stock,
+     * so variant stock is unchanged. Orders arrive in phase 3, so these have no order item.
+     */
+    private function seedWarrantyDemo(): void
+    {
+        // [product (en name), serial, status, sold months ago]
+        $units = [
+            ['iPhone 16 Pro Max', Imei::withCheckDigit('35693803564380'), SerialStatus::Sold, 3],       // under warranty
+            ['MacBook Air 13 M4', 'C02XG0FDJGH5', SerialStatus::Sold, 11],                            // about a month left
+            ['Samsung Galaxy S25 Ultra', Imei::withCheckDigit('35291109876543'), SerialStatus::Sold, 15], // expired
+            ['Xiaomi 15', Imei::withCheckDigit('35480210345678'), SerialStatus::Returned, 1],          // returned
+        ];
+
+        foreach ($units as [$name, $serial, $status, $monthsAgo]) {
+            $product = Product::query()->where('name->en', $name)->with('defaultVariant')->firstOrFail();
+            $soldAt = now()->subMonthsNoOverflow($monthsAgo)->startOfDay();
+
+            $product->defaultVariant->serials()->create([
+                'serial_number' => $serial,
+                'status' => $status,
+                'sold_at' => $soldAt,
+                'warranty_expires_at' => $soldAt->copy()->addMonthsNoOverflow($product->warranty_months),
+            ]);
         }
     }
 

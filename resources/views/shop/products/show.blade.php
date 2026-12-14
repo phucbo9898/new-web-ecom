@@ -174,7 +174,7 @@
                     @if ($product->track_serial)
                         <li class="flex items-center gap-2">
                             <svg class="h-5 w-5 shrink-0 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12" /></svg>
-                            {{ __('Warranty tracked by IMEI/serial') }}
+                            <a href="{{ route('warranty') }}" class="hover:text-indigo-600 hover:underline">{{ __('Warranty tracked by IMEI/serial') }}</a>
                         </li>
                     @endif
                 </ul>

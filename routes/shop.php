@@ -5,6 +5,7 @@ use App\Http\Controllers\Shop\CategoryController;
 use App\Http\Controllers\Shop\CompareController;
 use App\Http\Controllers\Shop\HomeController;
 use App\Http\Controllers\Shop\ProductController;
+use App\Http\Controllers\Shop\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,6 +18,9 @@ Route::get('products', [ProductController::class, 'index'])->name('products.inde
 Route::get('search', [ProductController::class, 'search'])->name('search');
 Route::get('product/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('category/{slug}', [CategoryController::class, 'show'])->name('categories.show');
+
+// Warranty lookup by IMEI/serial (?imei=).
+Route::get('warranty', WarrantyController::class)->name('warranty');
 
 // Product comparison (list kept in the session, guests included).
 Route::get('compare', [CompareController::class, 'index'])->name('compare.index');
