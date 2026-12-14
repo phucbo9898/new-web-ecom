@@ -17,9 +17,7 @@
             <p class="mx-auto mt-2 max-w-lg text-sm text-gray-500">
                 {{ __('We have sent the confirmation to :email and will call :phone to confirm the order soon.', ['email' => $order->customer_email, 'phone' => $order->shipping_phone]) }}
             </p>
-            <span class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700" data-order-status>
-                <span class="h-2 w-2 rounded-full bg-amber-500"></span>{{ $order->status->label() }}
-            </span>
+            <div class="mt-4"><x-shop.order-status :status="$order->status" class="px-3 py-1 text-sm" /></div>
 
             @if ($awaitingPassword)
                 <p class="mx-auto mt-5 max-w-lg rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800" data-set-password-hint>

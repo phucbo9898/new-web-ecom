@@ -3,7 +3,7 @@
     // Sidebar: [label, route name|null (not built yet), permission]. Active when the current route shares the name prefix.
     $menu = [
         ['Dashboard', 'admin.dashboard', 'dashboard.view'],
-        ['Orders', null, 'orders.view'],
+        ['Orders', 'admin.orders.index', 'orders.view'],
         ['Products', 'admin.products.index', 'catalog.manage'],
         ['Categories', 'admin.categories.index', 'catalog.manage'],
         ['Brands', 'admin.brands.index', 'catalog.manage'],
@@ -38,7 +38,12 @@
                 @can($permission)
                     @if ($route)
                         <a href="{{ route($route) }}"
-                           @class(['block rounded-md px-3 py-2 hover:bg-gray-800 hover:text-white', 'bg-gray-800 text-white' => request()->routeIs($route, \Illuminate\Support\Str::beforeLast($route, '.index').'.*')])>{{ $label }}</a>
+                           @class(['flex items-center justify-between rounded-md px-3 py-2 hover:bg-gray-800 hover:text-white', 'bg-gray-800 text-white' => request()->routeIs($route, \Illuminate\Support\Str::beforeLast($route, '.index').'.*')])>
+                            {{ $label }}
+                            @if ($route === 'admin.orders.index' && ($pending = \App\Services\AdminOrderService::pendingCount()))
+                                <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white" title="Pending orders" data-pending-orders>{{ $pending }}</span>
+                            @endif
+                        </a>
                     @else
                         <span class="flex items-center justify-between rounded-md px-3 py-2 text-gray-500" title="Coming soon">
                             {{ $label }} <span class="text-[10px] uppercase">Soon</span>
@@ -50,7 +55,7 @@
     </aside>
     <div class="fixed inset-0 z-20 bg-black/40 lg:hidden" x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"></div>
 
-    <div class="flex flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col">
         {{-- Top bar --}}
         <header class="flex h-16 items-center justify-between border-b bg-white px-4 lg:px-8">
             <div class="flex items-center gap-3">

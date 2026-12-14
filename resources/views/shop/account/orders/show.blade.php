@@ -79,7 +79,7 @@
                             <p class="mt-1 text-sm text-gray-500">{{ __('Please tell us why. The products go back on sale right away.') }}</p>
                             <fieldset class="mt-4 space-y-2">
                                 <legend class="sr-only">{{ __('cancellation reason') }}</legend>
-                                @foreach (\App\Enums\CancelReason::options() as $value => $label)
+                                @foreach (\App\Enums\CancelReason::options(\App\Enums\CancelReason::forCustomers()) as $value => $label)
                                     <label class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm"
                                            :class="reason === '{{ $value }}' ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
                                         <input type="radio" name="reason" value="{{ $value }}" x-model="reason" required class="border-gray-300 text-indigo-600 focus:ring-indigo-500">

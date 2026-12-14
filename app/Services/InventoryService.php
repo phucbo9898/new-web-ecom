@@ -41,10 +41,20 @@ class InventoryService
         });
     }
 
+    /**
+     * Staff may set a unit in stock or defective by hand unless an order holds it. A returned unit (refunded
+     * order) still points at its order until the warehouse has checked it.
+     */
     public function canEdit(ProductSerial $serial): bool
     {
-        return $serial->order_item_id === null
-            && in_array($serial->status, [...self::MANUAL_STATUSES, SerialStatus::Returned], true);
+        return $serial->status === SerialStatus::Returned
+            || ($serial->order_item_id === null && in_array($serial->status, self::MANUAL_STATUSES, true));
+    }
+
+    /** Units that were never sold through an order can be deleted (typos, units that never arrived). */
+    public function canRemove(ProductSerial $serial): bool
+    {
+        return $serial->order_item_id === null && $this->canEdit($serial);
     }
 
     public function changeStatus(ProductSerial $serial, SerialStatus $status, ?string $note = null): void
@@ -55,14 +65,19 @@ class InventoryService
 
         DB::transaction(function () use ($serial, $status, $note) {
             $variant = ProductVariant::lockForUpdate()->findOrFail($serial->product_variant_id);
-            $serial->update(['status' => $status, 'note' => $note ?? $serial->note]);
+            $changes = ['status' => $status, 'note' => $note ?? $serial->note];
+            if ($serial->status === SerialStatus::Returned) {
+                // Checked by the warehouse: the unit leaves its old order and starts afresh.
+                $changes += ['order_item_id' => null, 'sold_at' => null, 'warranty_expires_at' => null];
+            }
+            $serial->update($changes);
             $this->syncStock($variant);
         });
     }
 
     public function removeSerial(ProductSerial $serial): void
     {
-        if (! $this->canEdit($serial)) {
+        if (! $this->canRemove($serial)) {
             throw new InvalidArgumentException("Serial {$serial->serial_number} cannot be removed.");
         }
 

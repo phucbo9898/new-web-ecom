@@ -83,7 +83,20 @@ class Order extends Model
     /** Number of units in the order (items must be loaded or counted as items_sum_quantity). */
     public function unitCount(): int
     {
-        return (int) ($this->items_sum_quantity ?? $this->items->sum('quantity'));
+        return array_key_exists('items_sum_quantity', $this->getAttributes())
+            ? (int) $this->items_sum_quantity
+            : (int) $this->items->sum('quantity');
+    }
+
+    /** Staff may correct the shipping details until the order ships. */
+    public function shippingIsEditable(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::Confirmed], true);
+    }
+
+    public function isGuestOrder(): bool
+    {
+        return $this->user_id === null;
     }
 
     public function shippingAddress(): string

@@ -107,21 +107,24 @@
                             <td class="px-5 py-3 text-gray-500">{{ $serial->created_at->format('d/m/Y') }}</td>
                             <td class="whitespace-nowrap px-5 py-3 text-right">
                                 @if ($inventory->canEdit($serial))
-                                    <form method="POST" action="{{ route('admin.serials.update', $serial) }}" class="inline">
-                                        @csrf @method('PATCH')
-                                        @if ($serial->status === SerialStatus::InStock)
-                                            <input type="hidden" name="status" value="defective">
-                                            <button class="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Mark defective</button>
-                                        @else
-                                            <input type="hidden" name="status" value="in_stock">
-                                            <button class="rounded-md px-2 py-1 text-xs font-medium text-green-700 hover:bg-green-50">Back in stock</button>
-                                        @endif
-                                    </form>
-                                    <form method="POST" action="{{ route('admin.serials.destroy', $serial) }}" class="inline"
-                                          onsubmit="return confirm(@js("Delete {$serial->serial_number}?"))">
-                                        @csrf @method('DELETE')
-                                        <button title="Delete" class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"><x-admin.icon name="trash" /></button>
-                                    </form>
+                                    @foreach ($serial->status === SerialStatus::Returned ? ['in_stock', 'defective'] : [$serial->status === SerialStatus::InStock ? 'defective' : 'in_stock'] as $target)
+                                        <form method="POST" action="{{ route('admin.serials.update', $serial) }}" class="inline">
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $target }}">
+                                            @if ($target === 'defective')
+                                                <button class="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Mark defective</button>
+                                            @else
+                                                <button class="rounded-md px-2 py-1 text-xs font-medium text-green-700 hover:bg-green-50">Back in stock</button>
+                                            @endif
+                                        </form>
+                                    @endforeach
+                                    @if ($inventory->canRemove($serial))
+                                        <form method="POST" action="{{ route('admin.serials.destroy', $serial) }}" class="inline"
+                                              onsubmit="return confirm(@js("Delete {$serial->serial_number}?"))">
+                                            @csrf @method('DELETE')
+                                            <button title="Delete" class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"><x-admin.icon name="trash" /></button>
+                                        </form>
+                                    @endif
                                 @else
                                     <span class="text-xs text-gray-400">Managed by orders</span>
                                 @endif

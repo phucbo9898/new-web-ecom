@@ -3,6 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Enums\ProductStatus;
 use App\Enums\SerialStatus;
+use App\Mail\OrderStatusChanged;
 use App\Models\Admin;
 use App\Models\Attribute;
 use App\Models\Cart;
@@ -14,6 +15,7 @@ use App\Services\CartService;
 use App\Services\CustomerOrderService;
 use App\Services\OrderService;
 use Database\Seeders\SettingSeeder;
+use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     $this->seed(SettingSeeder::class);
@@ -32,21 +34,6 @@ beforeEach(function () {
 
     $this->customer = User::factory()->create();
 });
-
-/** Place a real COD order for $user through OrderService (stock and serials move as in checkout). */
-function placeOrder(User $user, array $lines): Order
-{
-    $cart = Cart::query()->firstOrCreate(['user_id' => $user->id]);
-    $cart->items()->delete();
-    foreach ($lines as [$variant, $qty]) {
-        $cart->items()->create(['product_variant_id' => $variant->id, 'quantity' => $qty]);
-    }
-
-    return app(OrderService::class)->placeCodOrder($cart, [
-        'recipient_name' => 'Nguyễn Văn A', 'phone' => '0901234567', 'province' => 'TP. Hà Nội',
-        'ward' => 'Phường Hoàn Kiếm', 'address_line' => '1 Tràng Tiền',
-    ], $user->email, $user);
-}
 
 /** variant id => quantity in the customer's cart */
 function customerCart(User $user): array
@@ -355,4 +342,40 @@ describe('buying again', function () {
     it('answers 404 for another customer\'s order', function () {
         $this->actingAs(User::factory()->create())->post("/account/orders/{$this->order->code}/reorder")->assertNotFound();
     });
+});
+
+describe('cancellation email and reasons', function () {
+    beforeEach(function () {
+        Mail::fake();
+        $this->order = placeOrder($this->customer, [[$this->variant, 1]]);
+        $this->actingAs($this->customer);
+    });
+
+    it('emails the customer that the order was cancelled, in the order\'s language', function () {
+        $this->order->update(['locale' => 'en']);
+
+        $this->post("/account/orders/{$this->order->code}/cancel", ['reason' => 'too_slow']);
+
+        Mail::assertQueued(OrderStatusChanged::class, fn (OrderStatusChanged $mail) => $mail->hasTo($this->customer->email)
+            && $mail->locale === 'en' && $mail->order->is($this->order));
+        $mail = (new OrderStatusChanged($this->order->fresh()))->locale('en');
+        $mail->assertHasSubject("Order {$this->order->code} has been cancelled");
+        $mail->assertSeeInHtml('Delivery takes too long');
+    });
+
+    it('sends nothing when the order can no longer be cancelled', function () {
+        $this->order->update(['status' => OrderStatus::Confirmed]);
+
+        $this->post("/account/orders/{$this->order->code}/cancel", ['reason' => 'too_slow'])->assertSessionHas('error');
+
+        Mail::assertNothingQueued();
+    });
+
+    it('does not offer or accept the reasons staff use', function (string $reason) {
+        $this->get('/account/orders/'.$this->order->code)->assertDontSee('value="'.$reason.'"', false);
+
+        $this->post("/account/orders/{$this->order->code}/cancel", ['reason' => $reason])->assertSessionHasErrors('reason');
+
+        expect($this->order->fresh()->status)->toBe(OrderStatus::Pending);
+    })->with(['customer_request', 'unreachable', 'out_of_stock', 'delivery_failed']);
 });

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Services\GuestAccountService;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Traits\Localizable;
 
@@ -27,6 +28,20 @@ final class OrderLinks
     {
         return (new self)->withLocale($locale ?? app()->getLocale(),
             fn () => URL::temporarySignedRoute('password.setup', now()->addDays(self::SET_PASSWORD_DAYS), ['user' => $user->id]));
+    }
+
+    /**
+     * Where an email sends the customer to follow the order: the account's order page when they can sign in,
+     * else the signed order page (guests, and accounts created at checkout that have no password yet).
+     */
+    public static function track(Order $order, ?string $locale = null): string
+    {
+        $order->loadMissing('user');
+        if ($order->user && app(GuestAccountService::class)->hasPassword($order->user)) {
+            return (new self)->withLocale($locale ?? app()->getLocale(), fn () => route('orders.show', $order->code));
+        }
+
+        return self::order($order, $locale);
     }
 
     /** @return array<string, string> locale => signed order link, for the language switcher */

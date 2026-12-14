@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SerialController;
 use Illuminate\Support\Facades\Route;
@@ -37,5 +38,17 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
         Route::post('products/{product}/serials', [SerialController::class, 'store'])->name('products.serials.store');
         Route::patch('serials/{serial}', [SerialController::class, 'update'])->name('serials.update');
         Route::delete('serials/{serial}', [SerialController::class, 'destroy'])->name('serials.destroy');
+    });
+
+    Route::middleware('can:orders.view')->group(function () {
+        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
+    });
+
+    Route::middleware('can:orders.manage')->group(function () {
+        Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::patch('orders/{order}/shipping', [OrderController::class, 'updateShipping'])->name('orders.shipping');
+        Route::patch('orders/{order}/serials/{serial}', [OrderController::class, 'swapSerial'])->name('orders.serials.swap');
     });
 });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Shop\CancelOrderRequest;
+use App\Mail\OrderStatusChanged;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\CustomerOrderService;
@@ -49,11 +50,13 @@ class OrderController extends Controller
         $order = $this->find($request, $order);
 
         try {
-            $service->cancel($order, $request->user(), $request->storedReason(), byCustomer: true);
+            $cancelled = $service->cancel($order, $request->user(), $request->storedReason(), byCustomer: true);
         } catch (InvalidArgumentException) {
             return redirect()->route('orders.show', $order->code)
                 ->with('error', __('This order can no longer be cancelled. Please contact us if you need help.'));
         }
+
+        OrderStatusChanged::notify($cancelled);
 
         return redirect()->route('orders.show', $order->code)->with('status', __('Your order has been cancelled.'));
     }

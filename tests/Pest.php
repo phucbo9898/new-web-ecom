@@ -1,8 +1,12 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\Cart;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
+use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -78,4 +82,19 @@ function shopProduct(array $attributes = [], int $price = 10_000_000, int $stock
 function listedNames(TestResponse $response): array
 {
     return $response->viewData('products')->map(fn (Product $p) => $p->getTranslation('name', 'vi'))->all();
+}
+
+/** Place a real COD order for $user through OrderService (stock and serials move as in checkout). */
+function placeOrder(User $user, array $lines): Order
+{
+    $cart = Cart::query()->firstOrCreate(['user_id' => $user->id]);
+    $cart->items()->delete();
+    foreach ($lines as [$variant, $qty]) {
+        $cart->items()->create(['product_variant_id' => $variant->id, 'quantity' => $qty]);
+    }
+
+    return app(OrderService::class)->placeCodOrder($cart, [
+        'recipient_name' => 'Nguyễn Văn A', 'phone' => '0901234567', 'province' => 'TP. Hà Nội',
+        'ward' => 'Phường Hoàn Kiếm', 'address_line' => '1 Tràng Tiền',
+    ], $user->email, $user);
 }

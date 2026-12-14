@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\SerialStatus;
 use App\Exceptions\CheckoutException;
+use App\Exceptions\OrderStateException;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -18,7 +19,6 @@ use App\Models\User;
 use App\Support\ShippingFee;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 /**
  * Turns a cart into an order. Everything runs in one transaction with the variant rows locked
@@ -108,22 +108,25 @@ class OrderService
     }
 
     /**
-     * Cancel an order and put its units back: reserved serials return to stock (and the variant is
-     * recounted), other lines add their quantity back. The order row is locked and its status checked
-     * again, so a cancel racing with a staff confirmation can't both win.
+     * Cancel an order and put its units back: reserved or shipped serials return to stock (and the variant
+     * is recounted), other lines add their quantity back. The order row is locked and its status checked
+     * again, so a cancel racing with a staff change can't both win.
      *
      * @param  Model|null  $by  the User or Admin who cancelled it, null for the system
+     * @param  string|null  $reason  a CancelReason value or someone's own words (shown to the customer)
+     * @param  OrderStatus|null  $expected  the status the person saw; a different one aborts (stale page)
+     * @param  string|null  $note  internal note for the status history (defaults to the reason)
      *
-     * @throws InvalidArgumentException when the order's status can't move to cancelled
+     * @throws OrderStateException when the order's status can't move to cancelled
      */
-    public function cancel(Order $order, ?Model $by, ?string $reason = null, bool $byCustomer = false): Order
+    public function cancel(Order $order, ?Model $by, ?string $reason = null, bool $byCustomer = false, ?OrderStatus $expected = null, ?string $note = null): Order
     {
-        return DB::transaction(function () use ($order, $by, $reason, $byCustomer) {
-            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+        return DB::transaction(function () use ($order, $by, $reason, $byCustomer, $expected, $note) {
+            $locked = $this->lock($order, $expected);
             $from = $locked->status;
             $allowed = $byCustomer ? $from->isCancellableByCustomer() : $from->canTransitionTo(OrderStatus::Cancelled);
             if (! $allowed) {
-                throw new InvalidArgumentException("Order {$locked->code} cannot be cancelled from {$from->value}.");
+                throw OrderStateException::notAllowed($locked, OrderStatus::Cancelled);
             }
 
             $this->restock($locked);
@@ -134,12 +137,106 @@ class OrderService
                 'cancel_reason' => $reason,
             ])->save();
 
-            $locked->statusHistories()->create([
-                'from_status' => $from,
-                'to_status' => OrderStatus::Cancelled,
-                'changed_by_type' => $by?->getMorphClass(),
-                'changed_by_id' => $by?->getKey(),
-                'note' => $reason,
+            $this->logStatus($locked, $from, $by, filled($note) ? $note : $reason);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Move an order forward (staff): confirmed, shipping, completed or refunded. Cancelling goes through cancel().
+     *  - shipping: the order's reserved serials are sold, with sold_at and the warranty end date set;
+     *  - completed: completed_at is set, a COD order is marked paid, products' sold_count goes up;
+     *  - refunded: payment is marked refunded, shipped serials become "returned" for the warehouse to
+     *    check, other lines go back in stock when $restock is true, sold_count goes down.
+     *
+     * @param  OrderStatus|null  $expected  the status the person saw; a different one aborts (stale page)
+     *
+     * @throws OrderStateException when the transition isn't allowed
+     */
+    public function advance(Order $order, OrderStatus $to, ?Model $by, ?OrderStatus $expected = null, ?string $note = null, bool $restock = true): Order
+    {
+        if ($to === OrderStatus::Cancelled || $to === OrderStatus::Pending) {
+            throw OrderStateException::notAllowed($order, $to);
+        }
+
+        return DB::transaction(function () use ($order, $to, $by, $expected, $note, $restock) {
+            $locked = $this->lock($order, $expected);
+            $from = $locked->status;
+            if (! $from->canTransitionTo($to)) {
+                throw OrderStateException::notAllowed($locked, $to);
+            }
+
+            match ($to) {
+                OrderStatus::Shipping => $this->sellSerials($locked),
+                OrderStatus::Completed => $this->complete($locked),
+                OrderStatus::Refunded => $this->refund($locked, $restock),
+                default => null,
+            };
+
+            $locked->forceFill(['status' => $to])->save();
+            $this->logStatus($locked, $from, $by, filled($note) ? $note : null);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Give an order line another in-stock unit of the same variant (the warehouse picked a different one).
+     * Only before the order ships.
+     *
+     * @throws OrderStateException
+     */
+    public function swapSerial(Order $order, ProductSerial $current, string $newNumber): ProductSerial
+    {
+        return DB::transaction(function () use ($order, $current, $newNumber) {
+            $locked = $this->lock($order);
+            if (! in_array($locked->status, [OrderStatus::Pending, OrderStatus::Confirmed], true)) {
+                throw OrderStateException::serialNotSwappable($locked, "the order is {$locked->status->label()}.");
+            }
+
+            $current = ProductSerial::query()->lockForUpdate()->findOrFail($current->id);
+            $item = $locked->items()->find($current->order_item_id);
+            if (! $item || $current->status !== SerialStatus::Reserved) {
+                throw OrderStateException::serialNotSwappable($locked, "{$current->serial_number} is not reserved for this order.");
+            }
+
+            $variant = ProductVariant::query()->lockForUpdate()->findOrFail($current->product_variant_id);
+            $replacement = $variant->serials()->where('serial_number', $newNumber)->lockForUpdate()->first();
+            if (! $replacement || $replacement->status !== SerialStatus::InStock) {
+                throw OrderStateException::serialNotSwappable($locked, "{$newNumber} is not an in-stock unit of {$variant->sku}.");
+            }
+
+            $current->update(['status' => SerialStatus::InStock, 'order_item_id' => null]);
+            $replacement->update(['status' => SerialStatus::Reserved, 'order_item_id' => $item->id]);
+            $this->inventory->syncStock($variant);
+
+            return $replacement;
+        });
+    }
+
+    /**
+     * Correct the shipping details (staff, before the order ships).
+     *
+     * @param  array{recipient_name: string, phone: string, province: string, ward: string, address_line: string}  $shipping
+     *
+     * @throws OrderStateException
+     */
+    public function updateShipping(Order $order, array $shipping): Order
+    {
+        return DB::transaction(function () use ($order, $shipping) {
+            $locked = $this->lock($order);
+            if (! $locked->shippingIsEditable()) {
+                throw OrderStateException::notEditable($locked);
+            }
+
+            $locked->update([
+                'shipping_name' => $shipping['recipient_name'],
+                'shipping_phone' => $shipping['phone'],
+                'shipping_province' => $shipping['province'],
+                'shipping_district' => null,
+                'shipping_ward' => $shipping['ward'],
+                'shipping_address_line' => $shipping['address_line'],
             ]);
 
             return $locked;
@@ -156,8 +253,102 @@ class OrderService
         return $code;
     }
 
-    /** Put the units of every line back in stock (variants locked in id order). */
+    /** Lock the order row; with $expected, refuse when someone changed its status meanwhile. */
+    private function lock(Order $order, ?OrderStatus $expected = null): Order
+    {
+        $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+        if ($expected !== null && $locked->status !== $expected) {
+            throw OrderStateException::stale($locked);
+        }
+
+        return $locked;
+    }
+
+    private function logStatus(Order $order, OrderStatus $from, ?Model $by, ?string $note): void
+    {
+        $order->statusHistories()->create([
+            'from_status' => $from,
+            'to_status' => $order->status,
+            'changed_by_type' => $by?->getMorphClass(),
+            'changed_by_id' => $by?->getKey(),
+            'note' => $note,
+        ]);
+    }
+
+    /** Put the units of every line back in stock (variants locked in id order). Shipped units come back too. */
     private function restock(Order $order): void
+    {
+        $this->eachVariantLine($order, function (OrderItem $item, ProductVariant $variant) {
+            $released = ProductSerial::query()
+                ->where('order_item_id', $item->id)->whereIn('status', [SerialStatus::Reserved, SerialStatus::Sold])
+                ->update(['status' => SerialStatus::InStock, 'order_item_id' => null, 'sold_at' => null, 'warranty_expires_at' => null]);
+
+            if ($released > 0 || $variant->product->track_serial) {
+                $this->inventory->syncStock($variant);
+            } else {
+                $variant->increment('stock', $item->quantity);
+            }
+        });
+    }
+
+    /** The order ships: its reserved units are sold now and their warranty starts. */
+    private function sellSerials(Order $order): void
+    {
+        $now = now();
+        foreach ($order->items()->get() as $item) {
+            /** @var OrderItem $item */
+            ProductSerial::query()
+                ->where('order_item_id', $item->id)->where('status', SerialStatus::Reserved)
+                ->update([
+                    'status' => SerialStatus::Sold,
+                    'sold_at' => $now,
+                    'warranty_expires_at' => $item->warranty_months > 0 ? $now->copy()->addMonthsNoOverflow($item->warranty_months) : null,
+                ]);
+        }
+    }
+
+    /** Delivered: the cash of a COD order has been collected, and the products count as sold. */
+    private function complete(Order $order): void
+    {
+        $order->forceFill(['completed_at' => now()]);
+        if ($order->payment_method === PaymentMethod::Cod && $order->payment_status !== PaymentStatus::Paid) {
+            $order->forceFill(['payment_status' => PaymentStatus::Paid, 'paid_at' => now()]);
+        }
+
+        foreach ($order->items()->whereNotNull('product_id')->get() as $item) {
+            Product::withTrashed()->whereKey($item->product_id)->increment('sold_count', $item->quantity);
+        }
+    }
+
+    /** The customer sent the order back and got their money back. */
+    private function refund(Order $order, bool $restock): void
+    {
+        if ($order->payment_status === PaymentStatus::Paid) {
+            $order->forceFill(['payment_status' => PaymentStatus::Refunded]);
+        }
+
+        $this->eachVariantLine($order, function (OrderItem $item, ProductVariant $variant) use ($restock) {
+            $returned = ProductSerial::query()
+                ->where('order_item_id', $item->id)->where('status', SerialStatus::Sold)
+                ->update(['status' => SerialStatus::Returned]);
+
+            if ($returned === 0 && ! $variant->product->track_serial && $restock) {
+                $variant->increment('stock', $item->quantity);
+            }
+        });
+
+        foreach ($order->items()->whereNotNull('product_id')->get() as $item) {
+            Product::withTrashed()->whereKey($item->product_id)
+                ->update(['sold_count' => DB::raw('GREATEST(CAST(sold_count AS SIGNED) - '.(int) $item->quantity.', 0)')]);
+        }
+    }
+
+    /**
+     * Run $callback for each line whose variant still exists, with the variants locked in id order.
+     *
+     * @param  callable(OrderItem, ProductVariant): void  $callback
+     */
+    private function eachVariantLine(Order $order, callable $callback): void
     {
         $items = $order->items()->whereNotNull('product_variant_id')->get();
         $variants = ProductVariant::query()
@@ -167,20 +358,8 @@ class OrderService
             ->keyBy('id');
 
         foreach ($items as $item) {
-            /** @var OrderItem $item */
-            $variant = $variants->get($item->product_variant_id);
-            if (! $variant) {
-                continue;
-            }
-
-            $released = ProductSerial::query()
-                ->where('order_item_id', $item->id)->where('status', SerialStatus::Reserved)
-                ->update(['status' => SerialStatus::InStock, 'order_item_id' => null]);
-
-            if ($released > 0 || $variant->product->track_serial) {
-                $this->inventory->syncStock($variant);
-            } else {
-                $variant->increment('stock', $item->quantity);
+            if ($variant = $variants->get($item->product_variant_id)) {
+                $callback($item, $variant);
             }
         }
     }

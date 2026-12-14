@@ -92,7 +92,7 @@ class SerialController extends Controller
     {
         $product = $this->productOf($serial);
 
-        if (! $this->inventory->canEdit($serial)) {
+        if (! $this->inventory->canRemove($serial)) {
             return back()->with('error', "{$serial->serial_number} is {$serial->status->label()} or linked to an order and cannot be deleted.");
         }
 

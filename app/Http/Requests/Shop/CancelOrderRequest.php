@@ -20,7 +20,7 @@ class CancelOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['required', 'string', Rule::enum(CancelReason::class)],
+            'reason' => ['required', 'string', Rule::enum(CancelReason::class)->only(CancelReason::forCustomers())],
             'reason_note' => ['nullable', 'string', 'max:'.self::NOTE_MAX, Rule::requiredIf($this->input('reason') === CancelReason::Other->value)],
         ];
     }
