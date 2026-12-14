@@ -7,10 +7,16 @@
                 <span class="hidden sm:inline">{{ config('app.name') }}</span>
             </a>
 
-            {{-- Search (results page arrives in phase 2) --}}
-            <form action="{{ route('home') }}" method="GET" class="hidden flex-1 md:block">
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('Search phones, laptops, accessories...') }}"
-                       class="w-full max-w-lg rounded-full border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+            {{-- Search --}}
+            <form action="{{ route('search') }}" method="GET" role="search" class="hidden flex-1 md:block">
+                <div class="relative max-w-lg">
+                    <input type="search" name="q" value="{{ route_is('search') ? request('q') : '' }}" maxlength="100"
+                           placeholder="{{ __('Search phones, laptops, accessories...') }}" aria-label="{{ __('Search') }}"
+                           class="w-full rounded-full border-gray-300 pl-4 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-indigo-600" aria-label="{{ __('Search') }}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+                    </button>
+                </div>
             </form>
 
             <div class="hidden items-center gap-2 sm:flex">
@@ -53,10 +59,45 @@
         </div>
     </div>
 
+    {{-- Categories --}}
+    @if ($navCategories->isNotEmpty())
+        <div class="hidden border-t border-gray-100 sm:block">
+            <div class="mx-auto flex max-w-7xl items-center gap-1 px-4 sm:px-6 lg:px-8">
+                <a href="{{ route('products.index') }}" @class(['px-3 py-2.5 text-sm font-medium transition', 'text-indigo-600' => route_is('products.index'), 'text-gray-600 hover:text-indigo-600' => ! route_is('products.index')])>{{ __('All products') }}</a>
+                @foreach ($navCategories as $navCategory)
+                    @if ($navCategory->children->isEmpty())
+                        <a href="{{ route('categories.show', $navCategory->slug) }}" class="px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:text-indigo-600">{{ $navCategory->name }}</a>
+                    @else
+                        <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false">
+                            <a href="{{ route('categories.show', $navCategory->slug) }}" class="inline-flex items-center gap-1 px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:text-indigo-600"
+                               @focus="open = true">
+                                {{ $navCategory->name }}
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                            </a>
+                            <div x-show="open" x-cloak x-transition.opacity class="absolute left-0 z-40 min-w-[12rem] rounded-lg border border-gray-100 bg-white py-1 shadow-lg">
+                                @foreach ($navCategory->children as $child)
+                                    <a href="{{ route('categories.show', $child->slug) }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700" @focus="open = true" @blur="open = false">{{ $child->name }}</a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- Mobile menu --}}
     <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t sm:hidden">
+        <form action="{{ route('search') }}" method="GET" role="search" class="px-4 pt-3">
+            <input type="search" name="q" value="{{ route_is('search') ? request('q') : '' }}" maxlength="100" placeholder="{{ __('Search phones, laptops, accessories...') }}"
+                   aria-label="{{ __('Search') }}" class="w-full rounded-full border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+        </form>
         <div class="space-y-1 py-2">
             <x-responsive-nav-link :href="route('home')" :active="route_is('home')">{{ __('Home') }}</x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('products.index')" :active="route_is('products.index')">{{ __('All products') }}</x-responsive-nav-link>
+            @foreach ($navCategories as $navCategory)
+                <x-responsive-nav-link :href="route('categories.show', $navCategory->slug)">{{ $navCategory->name }}</x-responsive-nav-link>
+            @endforeach
             @auth
                 <x-responsive-nav-link :href="route('dashboard')" :active="route_is('dashboard')">{{ __('My account') }}</x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('profile.edit')">{{ __('Profile') }}</x-responsive-nav-link>

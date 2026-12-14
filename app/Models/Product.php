@@ -76,6 +76,15 @@ class Product extends Model implements HasMedia
         return $this->hasOne(ProductVariant::class)->where('is_default', true);
     }
 
+    /** The cheapest active variant: the "from" price shown, filtered and sorted on in the shop listings. */
+    public function cheapestVariant(): HasOne
+    {
+        return $this->hasOne(ProductVariant::class)->ofMany(
+            ['price' => 'min', 'id' => 'min'],
+            fn (Builder $query) => $query->where('is_active', true),
+        );
+    }
+
     /** Non-variant specs (chip, screen, battery...). */
     public function attributeValues(): HasMany
     {
@@ -95,6 +104,29 @@ class Product extends Model implements HasMedia
     public function scopeActive(Builder $query): void
     {
         $query->where('status', ProductStatus::Active);
+    }
+
+    /**
+     * Shown in the shop: active, with at least one active variant (something to buy),
+     * in a category that is visible (it and all its parents are active).
+     */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->active()
+            ->whereIn('category_id', Category::visibleIds())
+            ->whereHas('variants', fn (Builder $q) => $q->where('is_active', true));
+    }
+
+    /** What the shop's product card shows: brand, image, cheapest price, rating and stock. */
+    public function scopeWithCardData(Builder $query): void
+    {
+        $query->with(['brand', 'cheapestVariant', 'media'])
+            ->withAvg('approvedReviews', 'rating')
+            ->withCount([
+                'approvedReviews',
+                'variants as active_variants_count' => fn (Builder $q) => $q->where('is_active', true),
+            ])
+            ->withExists(['variants as in_stock' => fn (Builder $q) => $q->where('is_active', true)->where('stock', '>', 0)]);
     }
 
     /** Find by slug in the given locale (slugs are translated). */

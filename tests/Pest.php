@@ -1,7 +1,11 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -49,4 +53,29 @@ expect()->extend('toBeOne', function () {
 function catalogStaff(): Admin
 {
     return Admin::factory()->create()->assignRole('Warehouse Staff');
+}
+
+/**
+ * A product the shop shows: active, with one default variant at $price (VND).
+ * $attributes may set category_id, brand_id, name (a string is used for vi and en), sold_count...
+ */
+function shopProduct(array $attributes = [], int $price = 10_000_000, int $stock = 10, ?int $compareAt = null): Product
+{
+    if (is_string($attributes['name'] ?? null)) {
+        $name = $attributes['name'];
+        $attributes['name'] = ['vi' => $name, 'en' => $name];
+        $attributes['slug'] ??= ['vi' => Str::slug($name), 'en' => Str::slug($name)];
+    }
+
+    return Product::factory()
+        ->has(ProductVariant::factory()->state([
+            'price' => $price, 'compare_at_price' => $compareAt, 'stock' => $stock, 'is_default' => true,
+        ]), 'variants')
+        ->create($attributes);
+}
+
+/** Names of the products a listing page shows, in order. */
+function listedNames(TestResponse $response): array
+{
+    return $response->viewData('products')->map(fn (Product $p) => $p->getTranslation('name', 'vi'))->all();
 }

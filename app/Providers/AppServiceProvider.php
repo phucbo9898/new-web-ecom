@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Admin;
+use App\Models\Category;
 use App\Support\LocalizedUrlGenerator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Translatable\Facades\Translatable;
 
@@ -35,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
         // Translated content (product names, slugs...) falls back to the default shop locale (vi) when empty.
         // UI strings use app.fallback_locale (en) instead, because lang/*.json keys are English.
         Translatable::fallback(fallbackLocale: config('app.default_locale'), fallbackAny: true);
+
+        // Shop header menu: visible top-level categories with their visible children.
+        View::composer('layouts.navigation', function ($view) {
+            $visible = Category::visibleIds();
+            $view->with('navCategories', Category::query()
+                ->whereNull('parent_id')->whereIn('id', $visible)->orderBy('sort_order')
+                ->with(['children' => fn ($q) => $q->whereIn('id', $visible)])
+                ->get());
+        });
 
         // Super Admin passes every permission check.
         Gate::before(fn ($user) => $user instanceof Admin && $user->hasRole('Super Admin') ? true : null);

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
- * Keyword search for admin list screens: `Model::search($term)`.
+ * Keyword search: `Model::search($term)`, for admin list screens and the shop search.
  *
  * The model lists its columns in `$searchable`. Translated (JSON) columns are matched in every
  * supported locale; matching ignores case. Typing without Vietnamese accents ("dien thoai") also

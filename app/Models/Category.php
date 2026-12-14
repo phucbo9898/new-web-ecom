@@ -115,6 +115,35 @@ class Category extends Model implements HasMedia
         return $result;
     }
 
+    /**
+     * IDs of the categories shown in the shop: active, below active parents only
+     * (hiding a category hides its whole subtree).
+     *
+     * @return list<int>
+     */
+    public static function visibleIds(): array
+    {
+        $byParent = self::query()->get(['id', 'parent_id', 'is_active'])->groupBy('parent_id');
+        $ids = [];
+        $walk = function (?int $parentId) use (&$walk, &$ids, $byParent) {
+            foreach ($byParent->get($parentId ?? '', []) as $category) {
+                if ($category->is_active) {
+                    $ids[] = $category->id;
+                    $walk($category->id);
+                }
+            }
+        };
+        $walk(null);
+
+        return $ids;
+    }
+
+    /** Whether this category and all its parents are active. */
+    public function isVisible(): bool
+    {
+        return in_array($this->id, self::visibleIds(), true);
+    }
+
     /** Find by slug in the given locale (slugs are translated). */
     public function scopeWhereSlug(Builder $query, string $slug, ?string $locale = null): void
     {

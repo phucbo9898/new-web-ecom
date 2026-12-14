@@ -1,10 +1,13 @@
-{{-- Shared <head> for shop layouts. Expects $title, optional $metaDescription and $alternateUrls ([locale => url]). --}}
+{{-- Shared <head> for shop layouts. Expects $title, optional $metaDescription, $noindex and $alternateUrls ([locale => url]). --}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 @if (! empty($metaDescription))
     <meta name="description" content="{{ $metaDescription }}">
+@endif
+@if (! empty($noindex))
+    <meta name="robots" content="noindex, follow">
 @endif
 
 {{-- hreflang alternates: every page exists in each supported language. --}}

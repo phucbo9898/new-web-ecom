@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AdminSearchable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,9 +13,12 @@ use Spatie\Translatable\HasTranslations;
 #[Fillable(['attribute_id', 'value', 'color_hex', 'sort_order'])]
 class AttributeValue extends Model
 {
-    use HasFactory, HasTranslations;
+    use AdminSearchable, HasFactory, HasTranslations;
 
     public array $translatable = ['value'];
+
+    /** Shop search matches variant options ("256GB", "Đen"). */
+    protected array $searchable = ['value'];
 
     public function attribute(): BelongsTo
     {
