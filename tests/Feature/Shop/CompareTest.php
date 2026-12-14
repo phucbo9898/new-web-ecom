@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\CompareService;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     $this->phones = Category::factory()->create(['name' => ['vi' => 'Điện thoại', 'en' => 'Phones'], 'slug' => ['vi' => 'dien-thoai', 'en' => 'phones']]);
@@ -431,5 +432,146 @@ describe('compare buttons and bar', function () {
         $service = app(CompareService::class);
 
         expect($service->summary())->toBe([])->and($service->ids())->toBe([]);
+    });
+});
+
+/** How a URL looks inside @js() output (JSON in a JS string: slashes escaped twice). */
+function jsUrl(string $path): string
+{
+    return str_replace('/', '\\\\\\/', url($path));
+}
+
+describe('product picker', function () {
+    /** Ids of the suggested products, in order. */
+    function suggestedIds(TestResponse $response): array
+    {
+        return array_column($response->json('items'), 'id');
+    }
+
+    it('suggests the other products of the listed category', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        $response = $this->getJson('/compare/suggestions')
+            ->assertOk()
+            ->assertJson(['category' => 'Điện thoại', 'full' => false]);
+
+        expect(suggestedIds($response))->toEqualCanonicalizing([$this->b->id, $this->c->id, $this->d->id])
+            ->not->toContain($this->a->id, $this->laptop->id);
+    });
+
+    it('returns what a picker row needs', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        $item = collect($this->getJson('/compare/suggestions')->json('items'))->firstWhere('id', $this->b->id);
+
+        expect($item)->toBe([
+            'id' => $this->b->id,
+            'name' => 'Điện thoại B',
+            'brand' => 'Samsung',
+            'image' => '',
+            'price' => '15.000.000 ₫',
+            'from' => false,
+            'in_stock' => false,
+            'url' => url('/product/dien-thoai-b'),
+            'add_url' => url("/compare/{$this->b->id}"),
+        ]);
+    });
+
+    it('puts the products closest in price first, then the best sellers', function () {
+        $this->c->forceFill(['sold_count' => 5])->save();
+        $this->d->forceFill(['sold_count' => 50])->save();
+        $close = shopProduct(['name' => 'Phone Close', 'category_id' => $this->phones->id], price: 21_000_000);
+        $this->withSession(['compare' => [$this->a->id]]); // 20.000.000
+
+        // 21M (1M away), B 15M (5M), then C and D at 10M by sales.
+        expect(suggestedIds($this->getJson('/compare/suggestions')))
+            ->toBe([$close->id, $this->b->id, $this->d->id, $this->c->id]);
+    });
+
+    it('filters by keyword like the shop search, accents optional', function () {
+        $zeta = shopProduct(['name' => ['vi' => 'Điện thoại Zêta', 'en' => 'Zeta Phone'], 'slug' => ['vi' => 'dien-thoai-zeta', 'en' => 'zeta-phone'], 'category_id' => $this->phones->id]);
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        expect(suggestedIds($this->getJson('/compare/suggestions?q=zeta')))->toBe([$zeta->id])
+            ->and(suggestedIds($this->getJson('/compare/suggestions?q=Samsung')))->toEqualCanonicalizing([$this->b->id, $this->c->id])
+            // Another category's product never comes back, even when it matches.
+            ->and(suggestedIds($this->getJson('/compare/suggestions?q=Laptop')))->toBe([]);
+    });
+
+    it('ignores a keyword that is not text', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        expect(suggestedIds($this->getJson('/compare/suggestions?q[]=x')))->toHaveCount(3);
+    });
+
+    it('leaves out products the shop does not show', function () {
+        $this->b->update(['status' => ProductStatus::Draft]);
+        $this->c->variants()->update(['is_active' => false]);
+        $this->d->delete();
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        expect(suggestedIds($this->getJson('/compare/suggestions')))->toBe([]);
+    });
+
+    it('suggests at most 8 products', function () {
+        foreach (range(1, 9) as $i) {
+            shopProduct(['name' => "Extra $i", 'category_id' => $this->phones->id]);
+        }
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        expect($this->getJson('/compare/suggestions')->json('items'))->toHaveCount(CompareService::SUGGESTION_LIMIT);
+    });
+
+    it('suggests from every category, featured first, when nothing is listed', function () {
+        $this->laptop->update(['is_featured' => true]);
+
+        $response = $this->getJson('/compare/suggestions')->assertJson(['category' => null, 'full' => false]);
+
+        expect(suggestedIds($response))->toHaveCount(5)->and(suggestedIds($response)[0])->toBe($this->laptop->id);
+    });
+
+    it('suggests nothing when the list is full', function () {
+        $this->withSession(['compare' => [$this->a->id, $this->b->id, $this->c->id]]);
+
+        $this->getJson('/compare/suggestions')->assertOk()->assertJson(['category' => 'Điện thoại', 'full' => true, 'items' => []]);
+    });
+
+    it('answers in English on /en', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        $item = collect($this->getJson('/en/compare/suggestions')->assertJsonPath('category', 'Phones')->json('items'))
+            ->firstWhere('id', $this->b->id);
+
+        expect($item['name'])->toBe('Phone B')
+            ->and($item['url'])->toBe(url('/en/product/phone-b'))
+            ->and($item['add_url'])->toBe(url("/en/compare/{$this->b->id}"))
+            ->and($item['price'])->toBe('15.000.000 ₫');
+    });
+
+    it('lets a suggested product be added', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+        $item = $this->getJson('/compare/suggestions')->json('items.0');
+
+        $this->postJson($item['add_url'])->assertOk()->assertJsonPath('result', 'added');
+
+        expect(compareIds())->toBe([$this->a->id, $item['id']])
+            ->and(suggestedIds($this->getJson('/compare/suggestions')))->not->toContain($item['id']);
+    });
+
+    it('opens the picker from the empty slots of the compare page and the compare bar', function () {
+        $this->withSession(['compare' => [$this->a->id]]);
+
+        $this->get('/compare')->assertOk()
+            ->assertSee('data-compare-picker', false)
+            ->assertSee('@click.prevent="$store.compare.openPicker()"', false)
+            ->assertSee('Thêm sản phẩm để so sánh')
+            ->assertSee(jsUrl('/compare/suggestions'), false);
+
+        $this->get('/products')->assertOk()
+            ->assertSee('data-compare-open-picker', false)
+            ->assertSee('data-compare-picker', false);
+
+        $this->get('/en/compare')->assertSee('Add a product to compare')
+            ->assertSee(jsUrl('/en/compare/suggestions'), false);
     });
 });

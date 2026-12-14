@@ -109,8 +109,9 @@
                             @endforeach
                             @for ($i = $products->count(); $i < $max; $i++)
                                 <th scope="col" class="border-l border-gray-100 p-4 font-normal">
-                                    <a href="{{ route('categories.show', $products->first()->category->slug) }}"
-                                       class="flex aspect-square max-w-[10rem] mx-auto flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-200 text-sm text-gray-400 transition hover:border-indigo-300 hover:text-indigo-600" data-compare-add>
+                                    {{-- Opens the product picker; without JavaScript it goes to the category page. --}}
+                                    <a href="{{ route('categories.show', $products->first()->category->slug) }}" @click.prevent="$store.compare.openPicker()"
+                                       class="mx-auto flex aspect-square w-full max-w-[10rem] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-200 text-sm text-gray-400 transition hover:border-indigo-300 hover:text-indigo-600" data-compare-add>
                                         <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
                                         {{ __('Add a product') }}
                                     </a>

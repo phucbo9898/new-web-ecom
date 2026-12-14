@@ -21,6 +21,7 @@ Route::get('category/{slug}', [CategoryController::class, 'show'])->name('catego
 // Product comparison (list kept in the session, guests included).
 Route::get('compare', [CompareController::class, 'index'])->name('compare.index');
 Route::delete('compare', [CompareController::class, 'clear'])->name('compare.clear');
+Route::get('compare/suggestions', [CompareController::class, 'suggestions'])->name('compare.suggestions');
 Route::post('compare/{product}', [CompareController::class, 'store'])->whereNumber('product')->name('compare.store');
 Route::delete('compare/{product}', [CompareController::class, 'destroy'])->whereNumber('product')->name('compare.destroy');
 

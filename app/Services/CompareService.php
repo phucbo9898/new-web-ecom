@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\CompareResult;
 use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Support\ProductFilters;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -15,9 +17,15 @@ class CompareService
 {
     public const MAX = 3;
 
+    public const SUGGESTION_LIMIT = 8;
+
     private const SESSION_KEY = 'compare';
 
-    public function __construct(private Session $session, private ProductDetailService $detail) {}
+    public function __construct(
+        private Session $session,
+        private ProductDetailService $detail,
+        private ProductListingService $listing,
+    ) {}
 
     /** @return list<int> product ids, in the order they were added */
     public function ids(): array
@@ -99,6 +107,52 @@ class CompareService
             'url' => route('products.show', $product->slug),
             'remove_url' => route('compare.destroy', $product->id),
         ])->values()->all();
+    }
+
+    /**
+     * Products the picker offers to add: visible, in the listed products' category (any category when the
+     * list is empty), not already listed, matching the keyword like the shop search does. Closest in price
+     * to the listed products first, then best sellers.
+     *
+     * @return array{category: ?string, full: bool, items: list<array{id: int, name: string, brand: string, image: string, price: string, from: bool, in_stock: bool, url: string, add_url: string}>}
+     */
+    public function suggestions(mixed $keyword): array
+    {
+        $listed = $this->products();
+        $filters = ProductFilters::fromArray(['q' => $keyword]);
+
+        if ($listed->count() >= self::MAX) {
+            return ['category' => $listed->first()->category->name, 'full' => true, 'items' => []];
+        }
+
+        $query = $this->listing->baseQuery($filters)->withCardData()
+            ->whereKeyNot($listed->modelKeys())
+            ->take(self::SUGGESTION_LIMIT);
+
+        if ($listed->isNotEmpty()) {
+            $reference = (int) round($listed->avg(fn (Product $p) => $p->cheapestVariant?->price ?? 0));
+            $price = ProductVariant::query()->selectRaw('min(price)')
+                ->whereColumn('product_variants.product_id', 'products.id')->where('is_active', true)->toBase();
+            $query->where('category_id', $listed->first()->category_id)
+                ->orderByRaw('abs(cast(('.$price->toSql().') as signed) - ?)', [...$price->getBindings(), $reference]);
+        } else {
+            $query->orderByDesc('is_featured');
+        }
+
+        $items = $query->orderByDesc('sold_count')->orderByDesc('id')->get()
+            ->map(fn (Product $product) => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'brand' => (string) $product->brand?->name,
+                'image' => $product->getFirstMediaUrl('images', 'thumb'),
+                'price' => $product->cheapestVariant ? format_vnd($product->cheapestVariant->price) : '',
+                'from' => $product->active_variants_count > 1,
+                'in_stock' => (bool) $product->in_stock,
+                'url' => route('products.show', $product->slug),
+                'add_url' => route('compare.store', $product->id),
+            ])->values()->all();
+
+        return ['category' => $listed->first()?->category->name, 'full' => false, 'items' => $items];
     }
 
     /**

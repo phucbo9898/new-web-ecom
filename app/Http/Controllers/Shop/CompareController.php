@@ -30,6 +30,12 @@ class CompareController extends Controller
         ]);
     }
 
+    /** Products the "add a product" picker offers (?q= filters them like the shop search). */
+    public function suggestions(Request $request): JsonResponse
+    {
+        return response()->json($this->compare->suggestions($request->query('q')));
+    }
+
     public function store(Request $request, int $product): JsonResponse|RedirectResponse
     {
         $model = Product::query()->visible()->findOrFail($product);

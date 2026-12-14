@@ -13,6 +13,8 @@
         'max' => \App\Services\CompareService::MAX,
         'flash' => $flash,
         'messages' => ['error' => __('Something went wrong. Please try again.')],
+        'urls' => ['suggestions' => route('compare.suggestions')],
+        'reloadOnChange' => $onComparePage,
     ]);
 </script>
 
@@ -37,6 +39,8 @@
             </button>
         </div>
     </div>
+
+    <x-shop.compare-picker />
 
     @unless ($onComparePage)
         {{-- Keeps the footer clear of the tray. --}}
@@ -74,10 +78,12 @@
                                 </div>
                             </template>
                             <template x-if="! $store.compare.items[i - 1]">
-                                <span class="flex w-full items-center justify-center gap-1 text-xs text-gray-400 sm:text-sm">
+                                <button type="button" @click="$store.compare.openPicker()" data-compare-open-picker
+                                        class="flex h-full w-full items-center justify-center gap-1 rounded-md text-xs text-gray-500 transition hover:bg-indigo-50 hover:text-indigo-600 sm:text-sm">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
                                     <span class="hidden sm:inline">{{ __('Add a product') }}</span>
-                                </span>
+                                    <span class="sr-only sm:hidden">{{ __('Add a product') }}</span>
+                                </button>
                             </template>
                         </div>
                     </template>

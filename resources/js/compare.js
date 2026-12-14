@@ -2,7 +2,7 @@
 // The server keeps the list in the session; each change is a fetch that returns the full list.
 // The forms also work without JavaScript (the server then redirects back with a flash message).
 export default function registerCompareStore(Alpine) {
-    const state = window.compareState ?? { items: [], max: 3, flash: null, messages: {} };
+    const state = window.compareState ?? { items: [], max: 3, flash: null, messages: {}, urls: {}, reloadOnChange: false };
 
     Alpine.store('compare', {
         items: state.items,
@@ -12,6 +12,9 @@ export default function registerCompareStore(Alpine) {
         replaceUrl: null,
         busy: false,
         timer: null,
+
+        // "Add a product" picker: products of the listed category, searched as the customer types.
+        picker: { open: false, query: '', items: [], category: null, loading: false, failed: false, seq: 0 },
 
         init() {
             if (state.flash) this.flash(state.flash.text, state.flash.ok);
@@ -69,6 +72,48 @@ export default function registerCompareStore(Alpine) {
 
         clear(url) {
             return this.send(url, 'DELETE');
+        },
+
+        openPicker() {
+            Object.assign(this.picker, { open: true, query: '', items: [], failed: false });
+            this.search();
+        },
+
+        closePicker() {
+            this.picker.open = false;
+        },
+
+        async search() {
+            const seq = ++this.picker.seq;
+            this.picker.loading = true;
+            this.picker.failed = false;
+            let data = null;
+            try {
+                const url = new URL(state.urls.suggestions, window.location.origin);
+                if (this.picker.query.trim() !== '') url.searchParams.set('q', this.picker.query.trim());
+                const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                data = response.ok ? await response.json() : null;
+            } catch (e) {
+                data = null;
+            }
+            if (seq !== this.picker.seq) return; // a newer search has started
+            this.picker.loading = false;
+            this.picker.failed = ! data;
+            this.picker.items = data?.items ?? [];
+            this.picker.category = data?.category ?? null;
+        },
+
+        async pick(item) {
+            const data = await this.send(item.add_url, 'POST');
+            if (! data?.ok) return;
+            // The compare page's table is rendered by the server: reload it to show the new column.
+            if (state.reloadOnChange) {
+                window.location.reload();
+                return;
+            }
+            this.picker.items = this.picker.items.filter(i => i.id !== item.id);
+            if (this.items.length >= this.max) this.closePicker();
+            else this.search(); // the list may now be limited to the category of the product just added
         },
 
         flash(text, ok = true) {
