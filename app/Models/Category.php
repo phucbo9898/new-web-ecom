@@ -138,6 +138,27 @@ class Category extends Model implements HasMedia
         return $ids;
     }
 
+    /**
+     * Parents of this category from the top down (for breadcrumbs).
+     *
+     * @return list<self>
+     */
+    public function ancestors(): array
+    {
+        $ancestors = [];
+        $parentId = $this->parent_id;
+        while ($parentId && count($ancestors) < 10) {
+            $parent = self::find($parentId);
+            if (! $parent) {
+                break;
+            }
+            array_unshift($ancestors, $parent);
+            $parentId = $parent->parent_id;
+        }
+
+        return $ancestors;
+    }
+
     /** Whether this category and all its parents are active. */
     public function isVisible(): bool
     {

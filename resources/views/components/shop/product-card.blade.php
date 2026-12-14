@@ -32,7 +32,10 @@
     </div>
 
     <p class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ $product->brand?->name }}</p>
-    <h3 class="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-medium text-gray-900 group-hover:text-indigo-600 sm:text-base sm:min-h-[3rem]">{{ $product->name }}</h3>
+    <h3 class="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-medium text-gray-900 group-hover:text-indigo-600 sm:text-base sm:min-h-[3rem]">
+        {{-- The link covers the whole card. --}}
+        <a href="{{ route('products.show', $product->slug) }}" class="after:absolute after:inset-0">{{ $product->name }}</a>
+    </h3>
 
     @if ($rating)
         <p class="mt-1 flex items-center gap-1 text-xs text-gray-500" title="{{ __(':rating out of 5', ['rating' => $rating]) }}">

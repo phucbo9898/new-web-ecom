@@ -6,3 +6,19 @@
 [x-cloak] {
     display: none !important;
 }
+/* Admin-entered HTML (product descriptions) rendered in the shop. */
+@layer components {
+    .rich-text {
+        @apply space-y-4 leading-relaxed text-gray-700;
+    }
+    .rich-text h1, .rich-text h2 { @apply mt-6 text-xl font-bold text-gray-900; }
+    .rich-text h3, .rich-text h4 { @apply mt-5 text-lg font-semibold text-gray-900; }
+    .rich-text a { @apply font-medium text-indigo-600 underline hover:text-indigo-700; }
+    .rich-text ul { @apply list-disc space-y-1 pl-6; }
+    .rich-text ol { @apply list-decimal space-y-1 pl-6; }
+    .rich-text img { @apply mx-auto h-auto max-w-full rounded-lg; }
+    .rich-text blockquote { @apply border-l-4 border-gray-200 pl-4 italic text-gray-600; }
+    .rich-text table { @apply w-full border-collapse text-sm; }
+    .rich-text th, .rich-text td { @apply border border-gray-200 px-3 py-2 text-left; }
+    .rich-text th { @apply bg-gray-50 font-semibold; }
+}

@@ -44,27 +44,10 @@ class CategoryController extends Controller
             'metaDescription' => $category->meta_description,
             'formAction' => route('categories.show', $category->slug),
             'category' => $category,
-            'breadcrumbs' => $this->ancestors($category),
+            'breadcrumbs' => $category->ancestors(),
             'alternateUrls' => $this->alternateUrls($category, $filters),
             'noindex' => $filters->q !== '' || $filters->hasFilters(),
         ]);
-    }
-
-    /** @return list<Category> parents from the top down */
-    private function ancestors(Category $category): array
-    {
-        $ancestors = [];
-        $parentId = $category->parent_id;
-        while ($parentId && count($ancestors) < 10) {
-            $parent = Category::find($parentId);
-            if (! $parent) {
-                break;
-            }
-            array_unshift($ancestors, $parent);
-            $parentId = $parent->parent_id;
-        }
-
-        return $ancestors;
     }
 
     /** @return array<string, string> the same listing in each language, with that language's slug */

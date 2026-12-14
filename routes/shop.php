@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('products', [ProductController::class, 'index'])->name('products.index');
 Route::get('search', [ProductController::class, 'search'])->name('search');
+Route::get('product/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('category/{slug}', [CategoryController::class, 'show'])->name('categories.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
