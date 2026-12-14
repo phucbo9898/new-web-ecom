@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
-        @include('layouts.partials.head', ['metaDescription' => null, 'alternateUrls' => null])
+        @include('layouts.partials.head', ['metaDescription' => null, 'alternateUrls' => $alternateUrls])
         <meta name="robots" content="noindex">
     </head>
     <body class="font-sans text-gray-900 antialiased">
@@ -11,7 +11,7 @@
                     <x-application-logo class="h-10 w-10 fill-current text-indigo-600" />
                     {{ config('app.name') }}
                 </a>
-                <x-shop.language-switcher />
+                <x-shop.language-switcher :alternate-urls="$alternateUrls" />
             </div>
 
             <div class="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg">

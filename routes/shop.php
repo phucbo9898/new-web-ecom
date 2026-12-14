@@ -4,9 +4,11 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Shop\AddressController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CategoryController;
+use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\CompareController;
 use App\Http\Controllers\Shop\HomeController;
 use App\Http\Controllers\Shop\ProductController;
+use App\Http\Controllers\Shop\SetPasswordController;
 use App\Http\Controllers\Shop\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +39,17 @@ Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
 Route::post('cart/items', [CartController::class, 'store'])->name('cart.store');
 Route::patch('cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');
+
+// Checkout (COD), guests too. The thank-you page opens from a signed link or for the order's owner.
+Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::get('checkout/complete/{order}', [CheckoutController::class, 'complete'])->name('checkout.complete');
+
+// "Set your password" for accounts created at guest checkout (signed link in the order email).
+Route::middleware('signed')->group(function () {
+    Route::get('account/set-password/{user}', [SetPasswordController::class, 'show'])->whereNumber('user')->name('password.setup');
+    Route::post('account/set-password/{user}', [SetPasswordController::class, 'store'])->whereNumber('user')->name('password.setup.store');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Customer account overview (Breeze's "dashboard").

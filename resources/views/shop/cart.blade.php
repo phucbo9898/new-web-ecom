@@ -139,11 +139,17 @@
                         </p>
                     @endif
 
-                    {{-- Checkout arrives with the next feature (COD orders). --}}
-                    <button type="button" disabled data-checkout title="{{ __('Coming soon') }}"
-                            class="mt-5 w-full rounded-xl bg-red-600 px-6 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
-                        {{ __('Proceed to checkout') }}
-                    </button>
+                    @if ($summary['has_issues'])
+                        <button type="button" disabled data-checkout
+                                class="mt-5 w-full rounded-xl bg-red-600 px-6 py-3 text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60">
+                            {{ __('Proceed to checkout') }}
+                        </button>
+                    @else
+                        <a href="{{ route('checkout.index') }}" data-checkout
+                           class="mt-5 block w-full rounded-xl bg-red-600 px-6 py-3 text-center text-base font-semibold text-white shadow-sm transition hover:bg-red-700">
+                            {{ __('Proceed to checkout') }}
+                        </a>
+                    @endif
                     <a href="{{ route('products.index') }}" class="mt-3 block text-center text-sm font-medium text-indigo-600 hover:text-indigo-700">{{ __('Continue shopping') }}</a>
                 </aside>
             </div>
