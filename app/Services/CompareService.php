@@ -181,9 +181,7 @@ class CompareService
             $rows[] = ['group' => $group, 'label' => $label, 'values' => $values, 'same' => count(array_unique($values)) === 1];
         };
 
-        $add('general', __('Price'), $products->map(fn (Product $p) => $p->cheapestVariant
-            ? ($p->active_variants_count > 1 ? __('From').' ' : '').format_vnd($p->cheapestVariant->price)
-            : '')->all());
+        // The price is in each product's header (always visible while scrolling), so it has no row.
         $add('general', __('Brand'), $products->map(fn (Product $p) => (string) $p->brand?->name)->all());
         $add('general', __('Rating'), $products->map(fn (Product $p) => $p->approved_reviews_count
             ? round((float) $p->approved_reviews_avg_rating, 1).'/5 ('.trans_choice(':count review|:count reviews', $p->approved_reviews_count, ['count' => $p->approved_reviews_count]).')'

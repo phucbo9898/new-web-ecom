@@ -252,14 +252,33 @@ describe('compare page', function () {
             ->assertSee('href="'.url('/category/dien-thoai').'"', false);
     });
 
-    it('compares price, brand, warranty and availability', function () {
+    it('shows each price in the product header and marks the lowest one', function () {
+        $this->withSession(['compare' => [$this->a->id, $this->b->id]]);
+
+        $response = $this->get('/compare');
+        $html = $response->getContent();
+
+        expect($html)->toMatch('/data-compare-price="'.$this->a->id.'"[^>]*>\s*20\.000\.000 ₫/')
+            ->toMatch('/data-compare-price="'.$this->b->id.'"[^>]*>\s*15\.000\.000 ₫/')
+            ->and(substr_count($html, 'data-best-price'))->toBe(1)
+            ->and(compareRows($response))->not->toHaveKey('Giá');
+        $response->assertSeeInOrder(['data-compare-product="'.$this->b->id.'"', 'Giá tốt nhất'], false);
+    });
+
+    it('does not mark a lowest price when the prices are equal or only one product is listed', function () {
+        $this->withSession(['compare' => [$this->c->id, $this->d->id]]); // both 10.000.000
+        expect($this->get('/compare')->getContent())->not->toContain('data-best-price');
+
+        $this->withSession(['compare' => [$this->a->id]]);
+        expect($this->get('/compare')->getContent())->not->toContain('data-best-price');
+    });
+
+    it('compares brand, warranty and availability', function () {
         $this->withSession(['compare' => [$this->a->id, $this->b->id]]);
 
         $rows = compareRows($this->get('/compare'));
 
-        expect($rows['Giá']['values'])->toBe(['20.000.000 ₫', '15.000.000 ₫'])
-            ->and($rows['Giá']['same'])->toBeFalse()
-            ->and($rows['Thương hiệu']['values'])->toBe(['Apple', 'Samsung'])
+        expect($rows['Thương hiệu']['values'])->toBe(['Apple', 'Samsung'])
             ->and($rows['Bảo hành']['values'])->toBe(['12 tháng', '12 tháng'])
             ->and($rows['Bảo hành']['same'])->toBeTrue()
             ->and($rows['Tình trạng']['values'])->toBe(['Còn hàng', 'Hết hàng'])
@@ -302,6 +321,28 @@ describe('compare page', function () {
         expect(substr_count($html, 'data-same'))->toBe(2); // Warranty and Screen (Rating is empty for both, so it has no row)
     });
 
+    it('groups the rows and counts the differences of each group', function () {
+        compareSpecs($this);
+        $this->withSession(['compare' => [$this->a->id, $this->b->id]]);
+
+        $this->get('/compare')
+            ->assertSeeInOrder(['data-compare-group="general"', 'Thông tin chung', '2 điểm khác biệt', 'data-compare-group="specs"', 'Thông số kỹ thuật', '2 điểm khác biệt'], false)
+            ->assertSee('Thông số khác nhau');
+        $this->get('/en/compare')->assertSee('2 differences');
+    });
+
+    it('lets the whole group hide when nothing in it differs', function () {
+        // Same brand, warranty and stock: nothing in the overview differs.
+        $this->c->update(['brand_id' => $this->d->brand_id, 'warranty_months' => 12]);
+        $this->d->update(['warranty_months' => 12]);
+        $this->withSession(['compare' => [$this->c->id, $this->d->id]]);
+
+        $html = $this->get('/compare')->assertOk()->getContent();
+
+        expect($html)->toMatch('/data-compare-group="general"\s+x-show="! onlyDiff"/')
+            ->not->toMatch('/data-compare-group="options"\s+x-show/');
+    });
+
     it('shows the variant options each product is sold in', function () {
         $storage = Attribute::factory()->create(['name' => ['vi' => 'Dung lượng', 'en' => 'Storage'], 'sort_order' => 1]);
         $gb128 = $storage->values()->create(['value' => ['vi' => '128GB', 'en' => '128GB'], 'sort_order' => 1]);
@@ -313,11 +354,13 @@ describe('compare page', function () {
         $this->a->variants()->create(['sku' => 'A-512', 'price' => 30_000_000, 'stock' => 1, 'is_active' => false])->options()->attach($gb512->id);
         $this->withSession(['compare' => [$this->a->id, $this->b->id]]);
 
-        $rows = compareRows($this->get('/compare'));
+        $response = $this->get('/compare');
+        $rows = compareRows($response);
 
         expect($rows['Dung lượng']['group'])->toBe('options')
             ->and($rows['Dung lượng']['values'])->toBe(['128GB, 256GB', ''])
-            ->and($rows['Giá']['values'])->toBe(['Từ 18.000.000 ₫', '15.000.000 ₫']);
+            // Several versions: the header price is the lowest, "from".
+            ->and($response->getContent())->toMatch('/data-compare-price="'.$this->a->id.'"[^>]*>\s*<span[^>]*>Từ<\/span>\s*18\.000\.000 ₫/');
     });
 
     it('shows English names, specs and labels on /en', function () {
@@ -327,7 +370,7 @@ describe('compare page', function () {
         $response = $this->get('/en/compare')->assertOk()->assertSee('<html lang="en">', false);
         $rows = compareRows($response);
 
-        expect(array_keys($rows))->toContain('Price', 'Brand', 'Warranty', 'Availability', 'Screen', 'Processor')
+        expect(array_keys($rows))->toContain('Brand', 'Warranty', 'Availability', 'Screen', 'Processor')
             ->and($rows['Processor']['values'])->toBe(['Chip A English', ''])
             ->and($rows['Warranty']['values'])->toBe(['12 months', '12 months'])
             ->and($rows['Availability']['values'])->toBe(['In stock', 'Out of stock']);
