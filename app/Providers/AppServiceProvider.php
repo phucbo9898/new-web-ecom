@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Admin;
 use App\Models\Category;
+use App\Services\CartService;
 use App\Services\CompareService;
 use App\Support\LocalizedUrlGenerator;
 use Illuminate\Database\Eloquent\Model;
@@ -48,9 +49,11 @@ class AppServiceProvider extends ServiceProvider
                 ->get());
         });
 
-        // Comparison list for the header badge, the compare bar and the Alpine store (no query when it is empty).
+        // Comparison list and cart count for the header badges and the Alpine stores
+        // (no query for a guest with an empty comparison or no cart).
         View::composer('layouts.app', function ($view) {
             $view->with('compareItems', app(CompareService::class)->summary());
+            $view->with('cartCount', app(CartService::class)->count());
         });
 
         // Super Admin passes every permission check.

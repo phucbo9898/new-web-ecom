@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CategoryController;
 use App\Http\Controllers\Shop\CompareController;
 use App\Http\Controllers\Shop\HomeController;
@@ -28,6 +29,13 @@ Route::delete('compare', [CompareController::class, 'clear'])->name('compare.cle
 Route::get('compare/suggestions', [CompareController::class, 'suggestions'])->name('compare.suggestions');
 Route::post('compare/{product}', [CompareController::class, 'store'])->whereNumber('product')->name('compare.store');
 Route::delete('compare/{product}', [CompareController::class, 'destroy'])->whereNumber('product')->name('compare.destroy');
+
+// Cart (guests too; merged into the customer's cart on login).
+Route::get('cart', [CartController::class, 'index'])->name('cart.index');
+Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
+Route::post('cart/items', [CartController::class, 'store'])->name('cart.store');
+Route::patch('cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
+Route::delete('cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Customer account overview (Breeze's "dashboard").

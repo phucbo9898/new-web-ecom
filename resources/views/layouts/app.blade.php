@@ -23,5 +23,6 @@
         </div>
 
         <x-shop.compare-bar :items="$compareItems ?? []" />
+        <x-shop.cart-toast :count="$cartCount ?? 0" />
     </body>
 </html>

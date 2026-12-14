@@ -29,7 +29,12 @@
                           class="rounded-full bg-indigo-600 px-1.5 text-xs font-semibold leading-5 text-white" data-compare-count>{{ count($compareItems ?? []) }}</span>
                 </a>
 
-                <span class="px-2 py-2 text-sm text-gray-600" title="{{ __('Cart') }}">🛒 {{ __('Cart') }}</span>
+                <a href="{{ route('cart.index') }}" @class(['relative inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium', 'text-indigo-600' => route_is('cart.index'), 'text-gray-600 hover:text-indigo-600' => ! route_is('cart.index')]) data-cart-link>
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" /></svg>
+                    {{ __('Cart') }}
+                    <span x-show="$store.cart.count" x-text="$store.cart.count" @if (empty($cartCount)) style="display: none" @endif
+                          class="rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-5 text-white" data-cart-count>{{ $cartCount ?? 0 }}</span>
+                </a>
 
                 @auth
                     <x-dropdown align="right" width="48">
@@ -107,6 +112,7 @@
             <x-responsive-nav-link :href="route('home')" :active="route_is('home')">{{ __('Home') }}</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('products.index')" :active="route_is('products.index')">{{ __('All products') }}</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('warranty')" :active="route_is('warranty')">{{ __('Warranty lookup') }}</x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('cart.index')" :active="route_is('cart.index')">{{ __('Cart') }} (<span x-text="$store.cart.count">{{ $cartCount ?? 0 }}</span>)</x-responsive-nav-link>
             <x-responsive-nav-link :href="route('compare.index')" :active="route_is('compare.index')">{{ __('Compare products') }} (<span x-text="$store.compare.items.length">{{ count($compareItems ?? []) }}</span>)</x-responsive-nav-link>
             @foreach ($navCategories as $navCategory)
                 <x-responsive-nav-link :href="route('categories.show', $navCategory->slug)">{{ $navCategory->name }}</x-responsive-nav-link>

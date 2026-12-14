@@ -147,16 +147,44 @@
                         </span>
                     </p>
 
-                    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-                        {{-- The cart arrives in phase 3; the button is shown disabled until then. --}}
-                        <button type="button" disabled data-add-to-cart
-                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[16rem]"
-                                title="{{ __('Coming soon') }}">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" /></svg>
-                            <span x-text="current.stock > 0 ? @js(__('Add to cart')) : @js(__('Out of stock'))">{{ $selectedVariant->isInStock() ? __('Add to cart') : __('Out of stock') }}</span>
-                        </button>
+                    {{-- Add to cart: fetch to $store.cart; "Buy now" posts the form and goes to the cart. --}}
+                    <form method="POST" action="{{ route('cart.store') }}" id="add-to-cart-form" data-add-to-cart-form
+                          @submit="if ($event.submitter?.name !== 'buy_now') { $event.preventDefault(); $store.cart.add($el) }">
+                        @csrf
+                        <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" :value="current.id">
+                    </form>
 
-                        <x-shop.compare-button :product="$product" variant="page" />
+                    <div class="mt-3 flex flex-col gap-3" x-data="{ qty: 1, max: () => Math.max(1, Math.min(current.stock, {{ \App\Services\CartService::MAX_PER_ITEM }})) }"
+                         x-effect="if (qty > max()) qty = max()">
+                        <div class="flex items-center gap-3" x-show="current.stock > 0" @unless ($selectedVariant->isInStock()) x-cloak @endunless>
+                            <label for="buy-quantity" class="text-sm font-semibold text-gray-900">{{ __('Quantity') }}</label>
+                            <div class="inline-flex items-center rounded-lg border border-gray-300">
+                                <button type="button" @click="qty = Math.max(1, qty - 1)" :disabled="qty <= 1" aria-label="{{ __('Decrease quantity') }}"
+                                        class="px-3 py-2 text-gray-600 hover:text-indigo-600 disabled:opacity-40">−</button>
+                                <input id="buy-quantity" type="number" name="quantity" form="add-to-cart-form" min="1" :max="max()" value="1" x-model.number="qty"
+                                       @change="qty = Math.min(Math.max(1, parseInt(qty) || 1), max())"
+                                       class="w-14 border-0 p-0 text-center text-sm font-semibold focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+                                <button type="button" @click="qty = Math.min(max(), qty + 1)" :disabled="qty >= max()" aria-label="{{ __('Increase quantity') }}"
+                                        class="px-3 py-2 text-gray-600 hover:text-indigo-600 disabled:opacity-40">+</button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <button type="submit" form="add-to-cart-form" name="buy_now" value="1" data-buy-now
+                                    x-show="current.stock > 0" @unless ($selectedVariant->isInStock()) x-cloak @endunless :disabled="$store.cart.busy"
+                                    class="flex w-full flex-col items-center justify-center rounded-xl bg-red-600 px-6 py-2.5 font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60 sm:w-auto sm:min-w-[12rem]">
+                                <span class="text-base">{{ __('Buy now') }}</span>
+                                <span class="text-xs font-normal text-red-100">{{ __('Checkout right away') }}</span>
+                            </button>
+                            <button type="submit" form="add-to-cart-form" data-add-to-cart @disabled(! $selectedVariant->isInStock())
+                                    :disabled="current.stock <= 0 || $store.cart.busy"
+                                    class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-red-600 bg-white px-6 py-3 text-base font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-500 sm:w-auto">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" /></svg>
+                                <span x-text="current.stock > 0 ? @js(__('Add to cart')) : @js(__('Out of stock'))">{{ $selectedVariant->isInStock() ? __('Add to cart') : __('Out of stock') }}</span>
+                            </button>
+
+                            <x-shop.compare-button :product="$product" variant="page" />
+                        </div>
                     </div>
                 </div>
 
